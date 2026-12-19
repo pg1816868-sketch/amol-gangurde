@@ -1,0 +1,2818 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketLedger — Student Budget &amp; Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['"Plus Jakarta Sans"', 'sans-serif'],
+          sans: ['Inter', 'sans-serif']
+        }
+      }
+    }
+  };
+  try {
+    if (localStorage.getItem('pocketledger.theme') !== 'light') {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+<script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f5ee;
+    --card: #ffffff;
+    --line: #e9e6d8;
+    --ink: #111111;
+    --mute: #66655b;
+    --soft: #f1efe2;
+    --brand: #111111;
+    --gold: #ffd23f;
+    --gold-deep: #f2bc00;
+  }
+  .dark {
+    --bg: #0b0b0c;
+    --card: #151518;
+    --line: #27272b;
+    --ink: #f6f6f1;
+    --mute: #9e9e95;
+    --soft: #202024;
+    --brand: #ffd23f;
+    --gold: #ffd23f;
+    --gold-deep: #ffc400;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, system-ui, sans-serif;
+    transition: background-color .2s ease, color .2s ease;
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 28px -16px rgba(0, 0, 0, .18);
+  }
+  .mute { color: var(--mute); }
+  .soft { background: var(--soft); }
+  .field {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: .62rem .85rem;
+    font-size: .9rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(255, 196, 0, .3);
+  }
+  .field.bad {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .15);
+  }
+  select.field { cursor: pointer; }
+  .err {
+    color: #dc2626;
+    font-size: .74rem;
+    margin-top: .25rem;
+    min-height: .95rem;
+  }
+  .dark .err { color: #f87171; }
+  .ibox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    border-radius: 12px;
+  }
+  .ibox svg {
+    width: 52%;
+    height: 52%;
+    stroke-width: 2.1;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: .85rem;
+    padding: .58rem .95rem;
+    transition: transform .1s, background .15s, opacity .15s, filter .15s;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: #ffd23f; color: #111; }
+  .btn-primary:hover { background: #ffc400; }
+  .btn-dark { background: #18181b; color: #f6f6f1; }
+  .dark .btn-dark { background: #27272b; }
+  .btn-dark:hover { filter: brightness(1.08); }
+  .btn-ghost { background: var(--soft); color: var(--ink); }
+  .btn-ghost:hover { filter: brightness(.95); }
+  .btn-danger { background: rgba(239, 68, 68, .14); color: #dc2626; }
+  .dark .btn-danger { color: #f87171; }
+  .btn-danger:hover { background: rgba(239, 68, 68, .22); }
+  .btn svg { width: 16px; height: 16px; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  /* Top Menu Bar Navigation */
+  .nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    padding: .4rem .82rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--mute);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: all .16s ease;
+    text-decoration: none;
+  }
+  .nav-item svg { width: 14px; height: 14px; flex: none; }
+  .nav-item:hover {
+    color: var(--ink);
+    background: var(--soft);
+  }
+  .nav-item.on {
+    background: #ffd23f;
+    color: #111111;
+    border-color: #ffd23f;
+    box-shadow: 0 4px 14px -6px rgba(255, 196, 0, .65);
+  }
+  .nav-item.nav-planner {
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  .nav-item.nav-planner:hover {
+    border-color: #ffd23f;
+    background: rgba(255, 210, 63, .14);
+  }
+
+  .pill {
+    padding: .38rem .82rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--mute);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .pill svg { width: 13px; height: 13px; }
+  .pill:hover { border-color: var(--brand); color: var(--ink); }
+  .pill.on {
+    background: #ffd23f;
+    border-color: #ffd23f;
+    color: #111;
+  }
+  .mode-pill {
+    flex: 1;
+    padding: .45rem .65rem;
+    border-radius: 11px;
+    font-size: .78rem;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    color: var(--mute);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .mode-pill svg { width: 14px; height: 14px; }
+  .mode-pill.on {
+    background: #111111;
+    color: #ffd23f;
+    border-color: #111111;
+  }
+  .dark .mode-pill.on {
+    background: #ffd23f;
+    color: #111111;
+    border-color: #ffd23f;
+  }
+  .chip {
+    padding: .4rem .78rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    background: var(--soft);
+    color: var(--ink);
+    border: 1px dashed var(--line);
+    cursor: pointer;
+    transition: all .15s;
+    display: inline-flex;
+    gap: .32rem;
+    align-items: center;
+  }
+  .chip svg { width: 13px; height: 13px; }
+  .chip:hover {
+    background: #ffd23f;
+    color: #111;
+    border-color: #ffd23f;
+    border-style: solid;
+  }
+  .chip:active { transform: scale(.95); }
+
+  .hero {
+    background: linear-gradient(135deg, #ffe573 0%, #ffd23f 48%, #ffb703 100%);
+    color: #111;
+    border-radius: 26px;
+    box-shadow: 0 24px 40px -22px rgba(255, 183, 3, .48);
+  }
+  .hero-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 2.5px rgba(17, 17, 17, .22);
+    flex: none;
+  }
+  .donut {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(farthest-side, transparent 65%, #000 66%);
+    mask: radial-gradient(farthest-side, transparent 65%, #000 66%);
+    transition: background .4s;
+  }
+  .bar-track {
+    height: 8px;
+    border-radius: 99px;
+    background: var(--soft);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width .5s cubic-bezier(.2, .8, .2, 1), background .3s;
+  }
+
+  /* Animations */
+  @keyframes flash {
+    0% { box-shadow: 0 0 0 0 rgba(255, 196, 0, .62); }
+    50% { box-shadow: 0 0 0 5px rgba(255, 196, 0, .2); }
+    100% { box-shadow: 0 0 0 10px rgba(255, 196, 0, 0); }
+  }
+  .flash { animation: flash .85s ease-out; }
+  .hero.flash { animation: heroflash .9s ease-out; }
+  @keyframes heroflash {
+    0% { box-shadow: 0 0 0 0 rgba(255, 210, 63, .85), 0 24px 40px -22px rgba(255, 183, 3, .48); }
+    100% { box-shadow: 0 0 0 16px rgba(255, 210, 63, 0), 0 24px 40px -22px rgba(255, 183, 3, .48); }
+  }
+  @keyframes rowEnter {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .row-new {
+    animation: rowEnter .3s ease-out both;
+    background: rgba(255, 210, 63, .14) !important;
+    border: 1px solid rgba(255, 210, 63, .45);
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px) scale(.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateY(8px) scale(.96); }
+  }
+  @keyframes shrink {
+    from { width: 100%; }
+    to { width: 0; }
+  }
+  .toast {
+    animation: toastIn .24s ease-out both;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .42);
+    overflow: hidden;
+    position: relative;
+  }
+  .toast.out { animation: toastOut .2s ease-in forwards; }
+  .toast .life {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    animation: shrink linear forwards;
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(.96) translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .modal-box { animation: pop .2s ease-out both; }
+  .scroll-x { overflow-x: auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+  .cat-row {
+    width: 100%;
+    text-align: left;
+    border-radius: 16px;
+    padding: .72rem .75rem;
+    border: 1px solid transparent;
+    transition: background .15s, border-color .15s;
+    cursor: pointer;
+  }
+  .cat-row:hover { background: var(--soft); }
+  .cat-row.active {
+    border-color: #ffd23f;
+    background: var(--soft);
+  }
+
+  /* Spending Calendar + Gradient Heatmap */
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .cal-head {
+    text-align: center;
+    font-size: .69rem;
+    font-weight: 600;
+    color: var(--mute);
+    padding: .2rem 0;
+  }
+  .cal-cell {
+    position: relative;
+    aspect-ratio: 1 / 1.08;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background: var(--soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--ink);
+    transition: transform .13s ease, border-color .15s ease, box-shadow .15s ease;
+    padding: 2px;
+  }
+  .cal-cell:hover {
+    border-color: var(--brand);
+    transform: translateY(-1px);
+  }
+  .cal-cell:active { transform: scale(.94); }
+  .cal-cell.today {
+    border-color: #ffd23f;
+    box-shadow: 0 0 0 1px rgba(255, 210, 63, .38);
+  }
+  .cal-cell.future { opacity: .4; }
+  .cal-cell .day-num { line-height: 1; }
+  .cal-cell .amt {
+    font-size: .6rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .cal-cell .dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75);
+  }
+
+  /* Heatmap gradient levels (Light mode) */
+  .cal-cell.heat-0 {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .cal-cell.heat-0 .amt { color: var(--mute); font-weight: 600; }
+
+  .cal-cell.heat-1 {
+    background: linear-gradient(145deg, rgba(16, 185, 129, .24) 0%, rgba(52, 211, 153, .14) 100%);
+    border-color: rgba(16, 185, 129, .32);
+    color: #064e3b;
+  }
+  .cal-cell.heat-1 .amt { color: #047857; }
+
+  .cal-cell.heat-2 {
+    background: linear-gradient(145deg, rgba(255, 210, 63, .42) 0%, rgba(245, 158, 11, .28) 100%);
+    border-color: rgba(245, 158, 11, .42);
+    color: #78350f;
+  }
+  .cal-cell.heat-2 .amt { color: #92400e; }
+
+  .cal-cell.heat-3 {
+    background: linear-gradient(145deg, rgba(249, 115, 22, .42) 0%, rgba(239, 68, 68, .28) 100%);
+    border-color: rgba(234, 88, 12, .44);
+    color: #7c2d12;
+  }
+  .cal-cell.heat-3 .amt { color: #9a3412; }
+
+  .cal-cell.heat-4 {
+    background: linear-gradient(145deg, rgba(239, 68, 68, .68) 0%, rgba(185, 28, 28, .58) 100%);
+    border-color: rgba(220, 38, 38, .65);
+    color: #ffffff;
+  }
+  .cal-cell.heat-4 .amt { color: #fef2f2; }
+
+  /* Heatmap gradient levels (Dark mode) */
+  .dark .cal-cell.heat-1 {
+    background: linear-gradient(145deg, rgba(16, 185, 129, .32) 0%, rgba(5, 150, 105, .18) 100%);
+    border-color: rgba(52, 211, 153, .38);
+    color: #ecfdf5;
+  }
+  .dark .cal-cell.heat-1 .amt { color: #6ee7b7; }
+
+  .dark .cal-cell.heat-2 {
+    background: linear-gradient(145deg, rgba(255, 210, 63, .34) 0%, rgba(217, 119, 6, .24) 100%);
+    border-color: rgba(251, 191, 36, .45);
+    color: #fefce8;
+  }
+  .dark .cal-cell.heat-2 .amt { color: #fde68a; }
+
+  .dark .cal-cell.heat-3 {
+    background: linear-gradient(145deg, rgba(249, 115, 22, .42) 0%, rgba(220, 38, 38, .32) 100%);
+    border-color: rgba(251, 146, 60, .48);
+    color: #fff7ed;
+  }
+  .dark .cal-cell.heat-3 .amt { color: #fed7aa; }
+
+  .dark .cal-cell.heat-4 {
+    background: linear-gradient(145deg, rgba(239, 68, 68, .64) 0%, rgba(153, 27, 27, .58) 100%);
+    border-color: rgba(248, 113, 113, .62);
+    color: #ffffff;
+  }
+  .dark .cal-cell.heat-4 .amt { color: #fee2e2; }
+
+  /* Selected day pops with signature gold gradient */
+  .cal-cell.sel,
+  .dark .cal-cell.sel {
+    background: linear-gradient(135deg, #ffe573 0%, #ffd23f 55%, #ffb703 100%) !important;
+    color: #111111 !important;
+    border-color: #111111 !important;
+    box-shadow: 0 0 0 2px #ffd23f, 0 8px 18px -8px rgba(255, 183, 3, .75);
+  }
+  .cal-cell.sel .amt,
+  .dark .cal-cell.sel .amt {
+    color: #453000 !important;
+  }
+
+  .cal-legend-bar {
+    height: 8px;
+    flex: 1;
+    min-width: 90px;
+    max-width: 190px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(16, 185, 129, .45) 0%, rgba(255, 210, 63, .85) 36%, rgba(249, 115, 22, .9) 68%, rgba(220, 38, 38, .95) 100%);
+  }
+
+  .cal-empty { aspect-ratio: 1 / 1.08; }
+  @media (min-width: 640px) {
+    .cal-cell, .cal-empty { aspect-ratio: 1 / .74; }
+  }
+  @media (max-width: 420px) {
+    .cal-cell { font-size: .7rem; border-radius: 9px; }
+    .cal-cell .amt { font-size: .52rem; }
+    .cal-grid { gap: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased flex flex-col">
+
+<!-- ========== STICKY HEADER + TOP MENU BAR ========== -->
+<header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 90%, transparent); border-color: var(--line);">
+  <!-- Row 1: Brand + Controls -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+    <button id="brandHome" type="button" class="flex items-center gap-2.5 sm:gap-3 text-left focus:outline-none">
+      <span class="ibox w-10 h-10 bg-[#ffd23f] text-[#111] shadow-sm"><i data-lucide="wallet"></i></span>
+      <div class="leading-tight">
+        <span class="block font-display font-extrabold text-base sm:text-lg tracking-tight">PocketLedger</span>
+        <span class="block text-[11px] mute" id="monthLabel">December 2026</span>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="calJump" type="button" class="btn btn-ghost hidden md:inline-flex" aria-label="Jump to spending calendar">
+        <i data-lucide="calendar-days"></i>
+        <span id="clockDate" class="num"></span>
+      </button>
+
+      <button id="openProfile" type="button" class="btn btn-ghost !pl-2 !pr-2.5 sm:!pr-3" aria-label="Switch profile">
+        <span id="headerAvatar" class="w-6 h-6 rounded-full bg-[#ffd23f] text-[#111] font-display font-extrabold text-xs inline-flex items-center justify-center">S</span>
+        <span id="headerUser" class="hidden sm:inline max-w-[110px] truncate text-xs font-semibold">Student Demo</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 mute"></i>
+      </button>
+
+      <button id="openBudget" type="button" class="btn btn-primary" aria-label="Edit budget and limits">
+        <i data-lucide="sliders-horizontal"></i>
+        <span class="hidden sm:inline">Edit budget</span>
+      </button>
+
+      <button type="button" class="btn btn-ghost !px-2.5" data-theme-toggle aria-label="Toggle dark mode" title="Toggle Light / Dark mode">
+        <span data-theme-icon class="inline-flex"><i data-lucide="sun"></i></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 2: Clean Menu Bar -->
+  <div class="border-t" style="border-color: var(--line);">
+    <nav id="topMenuBar" class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 scroll-x" aria-label="Main navigation menu">
+      <button type="button" class="nav-item on" data-nav="overviewSection">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="addCard">
+        <i data-lucide="plus-circle"></i>
+        <span>Add Expense</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="limitsCard">
+        <i data-lucide="shield-check"></i>
+        <span>Limits</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="calCard">
+        <i data-lucide="calendar-days"></i>
+        <span>Calendar</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="catsCard">
+        <i data-lucide="pie-chart"></i>
+        <span>Categories</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="historyCard">
+        <i data-lucide="receipt"></i>
+        <span>History</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="bankCard">
+        <i data-lucide="landmark"></i>
+        <span>Bank Wallet</span>
+      </button>
+      <button type="button" class="nav-item nav-planner sm:ml-auto" id="navPlannerBtn">
+        <i data-lucide="sliders-horizontal"></i>
+        <span>Budget Planner</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- ========== MAIN 2-COLUMN BENTO DASHBOARD ========== -->
+<main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+
+  <!-- LEFT COLUMN (5 cols): Hero + Forecast + Bank + Category Bars -->
+  <section id="overviewSection" class="lg:col-span-5 space-y-5 sm:space-y-6 scroll-mt-32" aria-label="Budget overview">
+    <div id="hero" class="hero p-5 sm:p-6"></div>
+
+    <!-- Smart Forecast Strip -->
+    <div id="forecastCard" class="card p-4 sm:p-5 scroll-mt-32"></div>
+
+    <!-- Adjustable Transaction Limits Card -->
+    <div id="limitsCard" class="card p-4 sm:p-5 scroll-mt-32"></div>
+
+    <!-- Simulated Bank Wallet -->
+    <div class="card p-4 sm:p-5 scroll-mt-32" id="bankCard">
+      <div id="bank"></div>
+    </div>
+
+    <!-- Category Spending Bars -->
+    <div class="card p-4 sm:p-5 scroll-mt-32" id="catsCard">
+      <div class="flex items-center justify-between gap-2 px-1 mb-2.5">
+        <div>
+          <h2 class="font-display font-bold text-base leading-tight">Category spending</h2>
+          <p class="text-[11px] mute mt-0.5">Tap any category to filter expenses</p>
+        </div>
+        <button id="clearCatMini" type="button" class="hidden text-xs font-semibold hover:underline" style="color: var(--brand);">Show all</button>
+      </div>
+      <div id="cats" class="space-y-1"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN (7 cols): Add Expense + Calendar + Recent Expenses -->
+  <section class="lg:col-span-7 space-y-5 sm:space-y-6" aria-label="Expenses and calendar">
+
+    <!-- Add Expense Card -->
+    <div class="card p-5 sm:p-6 scroll-mt-32" id="addCard">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="ibox w-9 h-9 bg-[#ffd23f]/20" style="color: var(--brand);"><i data-lucide="plus-circle"></i></span>
+          <div>
+            <h2 class="font-display font-bold text-base leading-tight">Add expense</h2>
+            <p class="text-[11px] mute">Quick chips add instantly with Undo</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full soft mute">1-tap demo ready</span>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-4" id="chips"></div>
+
+      <form id="addForm" novalidate class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-7">
+            <label for="title" class="text-xs font-semibold mute">What did you spend on?</label>
+            <input id="title" class="field mt-1" maxlength="40" placeholder="e.g. Canteen lunch &amp; chai" autocomplete="off">
+            <p class="err" id="titleErr"></p>
+          </div>
+          <div class="sm:col-span-5">
+            <label for="amount" class="text-xs font-semibold mute">Amount (₹)</label>
+            <input id="amount" class="field mt-1 num font-semibold" type="number" inputmode="numeric" min="1" step="1" placeholder="0">
+            <p class="err" id="amountErr"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-7">
+            <span class="text-xs font-semibold mute block mb-1.5">Category</span>
+            <div class="flex flex-wrap gap-1.5" id="formCats" role="radiogroup" aria-label="Category"></div>
+          </div>
+          <div class="sm:col-span-5">
+            <span class="text-xs font-semibold mute block mb-1.5">Payment mode</span>
+            <div class="flex gap-1.5" id="formModes" role="radiogroup" aria-label="Payment mode"></div>
+          </div>
+        </div>
+
+        <div id="txnLimitHint" class="hidden rounded-xl px-3 py-2 text-xs font-medium border flex items-start gap-2"></div>
+
+        <div id="payBankWrap" class="hidden rounded-xl p-3 soft border" style="border-color: var(--line);">
+          <label class="flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
+            <input type="checkbox" id="payBank" checked class="w-4 h-4 accent-yellow-400">
+            <span id="payBankText" class="font-medium"></span>
+          </label>
+          <p id="payBankWarn" class="hidden text-xs font-medium text-amber-600 dark:text-amber-400 mt-1.5 pl-6"></p>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full !py-3 text-sm">
+          <i data-lucide="plus"></i>
+          <span>Add expense</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Spending Calendar Card with Gradient Heatmap -->
+    <div class="card p-4 sm:p-5 scroll-mt-32" id="calCard">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="ibox w-9 h-9 soft" style="color: var(--brand);"><i data-lucide="calendar-days"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-display font-bold text-base leading-tight">Spending calendar</h2>
+            <p class="text-[11px] mute">Color gradient shows daily spend intensity — hover or tap a day</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="calPrev" type="button" class="btn btn-ghost !p-2" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+          <button id="calToday" type="button" class="btn btn-ghost !py-1.5 !px-3 text-xs">Today</button>
+          <button id="calNext" type="button" class="btn btn-ghost !p-2" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+
+      <!-- Month Title + Insight Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p id="calTitle" class="font-display font-bold text-sm sm:text-base"></p>
+        <div id="calInsights" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Selected / Hovered Day Readout Strip -->
+      <div id="calDaySummary" class="mb-3 px-3.5 py-2.5 rounded-xl soft border flex flex-wrap items-center justify-between gap-2 text-xs num" style="border-color: var(--line);">
+        <span class="font-medium mute">Hover or tap any date to see exact spending.</span>
+      </div>
+
+      <!-- Gradient Calendar Grid -->
+      <div id="cal" class="cal-grid"></div>
+
+      <!-- Color Gradient Legend -->
+      <div class="mt-3.5 pt-3 border-t space-y-2" style="border-color: var(--line);">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] mute">
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <span class="font-semibold">Low</span>
+            <div class="cal-legend-bar" aria-hidden="true"></div>
+            <span class="font-semibold">High spend</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 shrink-0">
+            <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+            Above daily limit
+          </span>
+        </div>
+        <p id="calMeta" class="text-[11px] mute num"></p>
+      </div>
+    </div>
+
+    <!-- Recent Expenses Card -->
+    <div class="card p-5 sm:p-6 scroll-mt-32" id="historyCard">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="font-display font-bold text-base leading-tight">Recent expenses</h2>
+          <p class="text-xs mute num mt-0.5" id="shownMeta"></p>
+        </div>
+        <select id="sortSelect" aria-label="Sort expenses" class="field !w-auto !py-1.5 !px-3 text-xs font-semibold">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="highest">Highest amount</option>
+          <option value="lowest">Lowest amount</option>
+        </select>
+      </div>
+
+      <div class="relative mb-3">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 mute pointer-events-none"></i>
+        <input id="search" class="field !pl-10 !pr-10" type="text" placeholder="Search by title, category, or UPI/Cash/Card" aria-label="Search expenses" autocomplete="off">
+        <button id="clearSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg mute hover:text-yellow-500" aria-label="Clear search"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="scroll-x flex gap-2 mb-3" id="filters" role="group" aria-label="Filter by category"></div>
+      <div id="activeFilterBar" class="hidden mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl soft border text-xs" style="border-color: var(--line);">
+        <span id="activeFilterText" class="font-medium flex items-center gap-1.5"></span>
+        <button id="clearAllFiltersBtn" type="button" class="font-bold hover:underline" style="color: var(--brand);">Clear all</button>
+      </div>
+
+      <ul id="list" class="space-y-1.5"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 pt-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs mute" style="border-color: var(--line);">
+  <p><strong style="color: var(--ink);">PocketLedger</strong> — Client-side student prototype • Data stays inside this browser (localStorage)</p>
+  <div class="flex items-center gap-4 font-semibold">
+    <button id="exportBtn" type="button" class="inline-flex items-center gap-1.5 hover:underline" style="color: var(--brand);"><i data-lucide="download" class="w-3.5 h-3.5"></i>Export CSV</button>
+    <button id="footBudget" type="button" class="inline-flex items-center gap-1.5 hover:underline" style="color: var(--brand);"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>Edit budget</button>
+    <button id="footProfile" type="button" class="inline-flex items-center gap-1.5 hover:underline" style="color: var(--brand);"><i data-lucide="users" class="w-3.5 h-3.5"></i>Switch profile</button>
+  </div>
+</footer>
+
+<!-- ========== PROFILE / SWITCH ACCOUNT MODAL ========== -->
+<div id="profileModal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+  <div class="modal-box card w-full max-w-md p-6">
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center gap-2.5">
+        <span class="ibox w-9 h-9 bg-[#ffd23f] text-[#111]"><i data-lucide="users"></i></span>
+        <div>
+          <h2 id="pfTitle" class="font-display font-bold text-lg leading-tight">Switch or add profile</h2>
+          <p class="text-[11px] mute">Each name keeps its own local budget</p>
+        </div>
+      </div>
+      <button id="pfClose" type="button" class="p-2 rounded-lg mute hover:text-yellow-500" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+
+    <form id="loginForm" novalidate class="space-y-3 mt-4">
+      <div>
+        <label for="loginName" class="text-xs font-semibold mute">Create or open profile by name</label>
+        <div class="relative mt-1">
+          <i data-lucide="user" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 mute pointer-events-none"></i>
+          <input id="loginName" class="field !pl-10" maxlength="24" placeholder="e.g. Aarav Patil" autocomplete="off">
+        </div>
+        <p class="err" id="loginErr"></p>
+      </div>
+      <label class="flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
+        <input type="checkbox" id="loginSample" checked class="w-4 h-4 accent-yellow-400">
+        <span>Start new profile with sample student expenses</span>
+      </label>
+      <button type="submit" class="btn btn-primary w-full !py-2.5"><i data-lucide="log-in"></i>Open profile</button>
+    </form>
+
+    <div id="profilesWrap" class="mt-5 pt-4 border-t" style="border-color: var(--line);">
+      <p class="text-xs font-semibold mute mb-2">Saved on this device</p>
+      <div id="profiles" class="flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== EDIT EXPENSE MODAL ========== -->
+<div id="editModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="modal-box card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-1">
+      <h2 id="edTitle" class="font-display font-bold text-lg">Edit expense</h2>
+      <button id="edClose" type="button" class="p-2 rounded-lg mute hover:text-yellow-500" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <p class="text-xs mute mb-4">Updates budget totals, charts, calendar &amp; linked bank balance automatically.</p>
+
+    <form id="editForm" novalidate class="space-y-3">
+      <input type="hidden" id="edId">
+      <div>
+        <label for="edName" class="text-xs font-semibold mute">Title</label>
+        <input id="edName" class="field mt-1" maxlength="40" autocomplete="off">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="edAmount" class="text-xs font-semibold mute">Amount (₹)</label>
+          <input id="edAmount" type="number" min="1" step="1" class="field mt-1 num font-semibold">
+        </div>
+        <div>
+          <label for="edDate" class="text-xs font-semibold mute">Date</label>
+          <input id="edDate" type="date" class="field mt-1">
+        </div>
+      </div>
+      <div>
+        <span class="text-xs font-semibold mute block mb-1.5">Category</span>
+        <div id="edCats" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div>
+        <span class="text-xs font-semibold mute block mb-1.5">Payment mode</span>
+        <div id="edModes" class="flex gap-1.5"></div>
+      </div>
+      <div id="edBankWrap" class="hidden rounded-xl p-3 soft border" style="border-color: var(--line);">
+        <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+          <input type="checkbox" id="edPayBank" class="w-4 h-4 accent-yellow-400">
+          <span id="edPayBankText" class="font-medium"></span>
+        </label>
+      </div>
+      <p class="err" id="edErr"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="edCancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary flex-1"><i data-lucide="check"></i>Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== BUDGET PLANNER FULL-SCREEN MODAL ========== -->
+<div id="modal" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background: var(--bg);" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <div class="flex items-center justify-between gap-3">
+      <button id="closeModal" type="button" class="btn btn-ghost" aria-label="Back to dashboard"><i data-lucide="arrow-left"></i>Back</button>
+      <div class="flex items-center gap-1">
+        <button id="plPrev" type="button" class="btn btn-ghost !p-2" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+        <span id="plMonth" class="font-display font-bold text-sm min-w-[8.5rem] text-center"></span>
+        <button id="plNext" type="button" class="btn btn-ghost !p-2" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div>
+      <h2 id="modalTitle" class="font-display font-extrabold text-2xl">Edit budget &amp; limits</h2>
+      <p class="text-sm mute mt-1">Monthly budget and category limits apply as your active plan across months. Inspect daily spend intensity below.</p>
+    </div>
+
+    <div class="card p-5">
+      <form id="budgetForm" novalidate class="space-y-3.5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="flex-1 min-w-[180px]">
+            <label for="bBudget" class="text-xs font-semibold mute">Monthly budget (₹)</label>
+            <input id="bBudget" type="number" min="100" step="1" class="field mt-1 num font-bold">
+          </div>
+          <button type="button" id="syncSumBtn" class="btn btn-ghost text-xs !py-2.5"><i data-lucide="equal"></i>Match sum of limits</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="limitFields"></div>
+
+        <div class="pt-3 border-t space-y-2.5" style="border-color: var(--line);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--brand);"></i>Transaction limitations</span>
+            <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+              <input id="bStrictBlock" type="checkbox" class="w-4 h-4 accent-yellow-400">
+              <span>Block when limit exceeded</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="bPerTxnMax" class="text-xs font-semibold mute">Max per transaction (₹) — 0 for no cap</label>
+              <input id="bPerTxnMax" type="number" min="0" step="50" class="field mt-1 num font-semibold">
+            </div>
+            <div>
+              <label for="bDailyCountMax" class="text-xs font-semibold mute">Max transactions per day — 0 for no cap</label>
+              <input id="bDailyCountMax" type="number" min="0" step="1" max="50" class="field mt-1 num font-semibold">
+            </div>
+          </div>
+        </div>
+
+        <p class="err" id="budgetErr"></p>
+        <p class="text-xs mute num" id="limitSum"></p>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t" style="border-color: var(--line);">
+          <button type="button" id="restoreSampleBtn" class="btn btn-ghost"><i data-lucide="sparkles"></i><span id="restoreLabel">Restore sample</span></button>
+          <button type="button" id="clearAllBtn" class="btn btn-danger"><i data-lucide="trash-2"></i><span id="clearLabel">Clear all</span></button>
+          <button type="submit" class="btn btn-primary ml-auto"><i data-lucide="check"></i>Save changes</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="ibox w-9 h-9 soft" style="color: var(--brand);"><i data-lucide="calendar-days"></i></span>
+        <div>
+          <h3 class="font-display font-bold text-base leading-tight">Month calendar heatmap</h3>
+          <p class="text-xs mute">Daily spend intensity compared with your daily allowance</p>
+        </div>
+      </div>
+      <div id="plSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4"></div>
+      <div id="plCal" class="cal-grid"></div>
+      <p id="plDay" class="text-sm mt-3 num"></p>
+      <div class="flex items-center gap-2 mt-3 text-xs mute">
+        <span>Low</span>
+        <div class="cal-legend-bar" aria-hidden="true"></div>
+        <span>High spend</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== BANK LINK MODAL ========== -->
+<div id="bankModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+  <div class="modal-box card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-1">
+      <h2 id="bkTitle" class="font-display font-bold text-lg">Link bank account</h2>
+      <button id="bkClose" type="button" class="p-2 rounded-lg mute hover:text-yellow-500" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <p class="text-xs mute mb-4">Simulated local wallet — only the last 4 digits are stored in this browser. Never enter real passwords or PINs.</p>
+
+    <form id="bankForm" novalidate class="space-y-3">
+      <div>
+        <label for="bkName" class="text-xs font-semibold mute">Bank name</label>
+        <input id="bkName" list="bankList" class="field mt-1" maxlength="30" placeholder="e.g. State Bank of India" autocomplete="off">
+        <datalist id="bankList">
+          <option value="State Bank of India"></option>
+          <option value="HDFC Bank"></option>
+          <option value="ICICI Bank"></option>
+          <option value="Axis Bank"></option>
+          <option value="Kotak Mahindra Bank"></option>
+          <option value="Bank of Baroda"></option>
+          <option value="Bank of Maharashtra"></option>
+          <option value="Punjab National Bank"></option>
+          <option value="Canara Bank"></option>
+        </datalist>
+      </div>
+      <div>
+        <label for="bkHolder" class="text-xs font-semibold mute">Account holder</label>
+        <input id="bkHolder" class="field mt-1" maxlength="30" autocomplete="off">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="bkLast4" class="text-xs font-semibold mute">Last 4 digits</label>
+          <input id="bkLast4" class="field mt-1 num" inputmode="numeric" maxlength="4" placeholder="4821" autocomplete="off">
+        </div>
+        <div>
+          <label for="bkBal" class="text-xs font-semibold mute">Balance (₹)</label>
+          <input id="bkBal" type="number" min="0" step="1" class="field mt-1 num" placeholder="4200">
+        </div>
+      </div>
+      <p class="err" id="bkErr"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="bkUnlink" class="btn btn-danger hidden"><i data-lucide="unlink"></i><span id="bkUnlinkLabel">Unlink</span></button>
+        <button type="submit" class="btn btn-primary flex-1"><i data-lucide="check"></i>Save account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== ADD MONEY MODAL ========== -->
+<div id="topModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="topTitle">
+  <div class="modal-box card w-full max-w-sm p-6">
+    <div class="flex items-center justify-between mb-1">
+      <h2 id="topTitle" class="font-display font-bold text-lg">Add money</h2>
+      <button id="topClose" type="button" class="p-2 rounded-lg mute hover:text-yellow-500" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <p class="text-xs mute mb-4">Top up your simulated bank balance (e.g. pocket money or transfer received).</p>
+    <form id="topForm" novalidate class="space-y-3">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="chip" data-add="500">+₹500</button>
+        <button type="button" class="chip" data-add="1000">+₹1,000</button>
+        <button type="button" class="chip" data-add="2000">+₹2,000</button>
+        <button type="button" class="chip" data-add="5000">+₹5,000</button>
+      </div>
+      <div>
+        <label for="topAmt" class="text-xs font-semibold mute">Amount (₹)</label>
+        <input id="topAmt" type="number" min="1" step="1" class="field mt-1 num font-semibold" placeholder="0">
+        <p class="err" id="topErr"></p>
+      </div>
+      <button type="submit" class="btn btn-primary w-full !py-2.5"><i data-lucide="plus"></i>Add to balance</button>
+    </form>
+  </div>
+</div>
+
+<!-- ========== TRANSACTION LIMITS MODAL ========== -->
+<div id="limitsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+  <div class="modal-box card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center gap-2.5">
+        <span class="ibox w-9 h-9 bg-[#ffd23f] text-[#111]"><i data-lucide="shield-check"></i></span>
+        <div>
+          <h2 id="lmTitle" class="font-display font-bold text-lg leading-tight">Adjust transaction limits</h2>
+          <p class="text-[11px] mute">Control spend per item &amp; daily transaction count</p>
+        </div>
+      </div>
+      <button id="lmClose" type="button" class="p-2 rounded-lg mute hover:text-yellow-500" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+
+    <form id="limitsForm" novalidate class="space-y-4 mt-4">
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label for="lmPerTxn" class="text-xs font-semibold mute">Max per single transaction (₹)</label>
+          <span class="text-[10px] mute">0 = unlimited</span>
+        </div>
+        <input id="lmPerTxn" type="number" min="0" step="50" class="field num font-bold" placeholder="500">
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-pertxn="300">₹300</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-pertxn="500">₹500</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-pertxn="1000">₹1,000</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-pertxn="2000">₹2,000</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-pertxn="0">No cap</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label for="lmDailyCount" class="text-xs font-semibold mute">Max transactions per day</label>
+          <span class="text-[10px] mute">0 = unlimited</span>
+        </div>
+        <input id="lmDailyCount" type="number" min="0" max="50" step="1" class="field num font-bold" placeholder="5">
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-daily="3">3 / day</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-daily="5">5 / day</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-daily="6">6 / day</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-daily="10">10 / day</button>
+          <button type="button" class="chip !py-1 !px-2.5 text-[11px]" data-set-daily="0">No cap</button>
+        </div>
+      </div>
+
+      <div class="rounded-xl p-3 soft border" style="border-color: var(--line);">
+        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+          <input id="lmStrict" type="checkbox" class="w-4 h-4 mt-0.5 accent-yellow-400">
+          <div>
+            <span class="block text-xs font-bold">Strict block mode</span>
+            <span class="block text-[11px] mute mt-0.5">When ON, expenses exceeding a limit are blocked. When OFF, they are allowed with a warning badge.</span>
+          </div>
+        </label>
+      </div>
+
+      <p class="err" id="lmErr"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="lmCancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary flex-1"><i data-lucide="check"></i>Save limits</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toasts" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] w-[92vw] max-w-sm space-y-2 pointer-events-none" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const PKEY = 'pocketledger.profiles';
+  const SKEY = 'pocketledger.session';
+  const THEME_KEY = 'pocketledger.theme';
+  const DEFAULT_USER = 'Student Demo';
+
+  const CATS = {
+    Food:   { icon: 'utensils',  color: '#f97316' },
+    Travel: { icon: 'bus',       color: '#0ea5e9' },
+    Study:  { icon: 'book-open', color: '#6366f1' },
+    Fun:    { icon: 'gamepad-2', color: '#ec4899' }
+  };
+  const NAMES = Object.keys(CATS);
+
+  const MODES = {
+    UPI:  { icon: 'smartphone',  label: 'UPI',  usesBank: true },
+    Cash: { icon: 'banknote',    label: 'Cash', usesBank: false },
+    Card: { icon: 'credit-card', label: 'Card', usesBank: true }
+  };
+  const MODE_NAMES = Object.keys(MODES);
+
+  const QUICK = [
+    { t: 'Chai',   a: 50,  c: 'Food',   m: 'UPI' },
+    { t: 'Auto',   a: 40,  c: 'Travel', m: 'Cash' },
+    { t: 'Xerox',  a: 30,  c: 'Study',  m: 'UPI' },
+    { t: 'Gaming', a: 100, c: 'Fun',    m: 'UPI' }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const slug = n => n.trim().toLowerCase().replace(/\s+/g, ' ');
+  const dataKey = n => 'pocketledger.v6.' + encodeURIComponent(slug(n));
+  const pad = n => String(n).padStart(2, '0');
+  const dk = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const compact = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
+
+  function defaultTxnLimits() {
+    return { perTxnMax: 500, dailyCountMax: 5, strictBlock: true };
+  }
+
+  function emptyData() {
+    return {
+      budget: 5000,
+      limits: { Food: 1500, Travel: 1000, Study: 1500, Fun: 1000 },
+      txnLimits: defaultTxnLimits(),
+      expenses: [],
+      bank: null
+    };
+  }
+
+  function defaults() {
+    const now = new Date();
+    const at = (back, h, m) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() - Math.min(back, d.getDate() - 1));
+      d.setHours(h, m, 0, 0);
+      if (back === 0 && d.getTime() > now.getTime() - 15 * 60 * 1000) {
+        d.setTime(now.getTime() - 25 * 60 * 1000);
+      }
+      return d.getTime();
+    };
+    const base = emptyData();
+    // 6 clean student transactions covering Food (75% Watch spend), Travel, Study, Fun & all gradient tiers
+    base.expenses = [
+      { id: uid(), title: 'Canteen lunch & chai',        amount: 150, cat: 'Food',   mode: 'UPI',  bankDeducted: 0, ts: at(0, 11, 10) },
+      { id: uid(), title: 'Lab manual & printouts',      amount: 460, cat: 'Study',  mode: 'UPI',  bankDeducted: 0, ts: at(1, 14, 5) },
+      { id: uid(), title: 'Auto to campus gate',         amount: 70,  cat: 'Travel', mode: 'Cash', bankDeducted: 0, ts: at(2, 9, 15) },
+      { id: uid(), title: 'Metro card recharge',         amount: 240, cat: 'Travel', mode: 'Card', bankDeducted: 0, ts: at(4, 18, 30) },
+      { id: uid(), title: 'Friends dinner split',        amount: 980, cat: 'Food',   mode: 'UPI',  bankDeducted: 0, ts: at(6, 20, 15) },
+      { id: uid(), title: 'Movie & cafe snacks',         amount: 380, cat: 'Fun',    mode: 'Card', bankDeducted: 0, ts: at(9, 19, 45) }
+    ];
+    return base;
+  }
+
+  /* ---------- State ---------- */
+  let USER = DEFAULT_USER;
+  let S = emptyData();
+  const UI = { cat: 'All', q: '', formCat: 'Food', formMode: 'UPI', day: null, sort: 'newest', lastNewId: null, hoverDay: null };
+  const ED = { cat: 'Food', mode: 'UPI' };
+  const NOW0 = new Date();
+  const CAL = { y: NOW0.getFullYear(), m: NOW0.getMonth() };
+  const PL = { y: NOW0.getFullYear(), m: NOW0.getMonth(), day: null };
+  let confirmUnlink = false;
+  let confirmRestore = false;
+  let confirmClear = false;
+  let searchFlashTimer = null;
+
+  /* ---------- Storage ---------- */
+  function getProfiles() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PKEY));
+      return Array.isArray(p) ? p.filter(x => typeof x === 'string') : [];
+    } catch { return []; }
+  }
+  function setProfiles(p) {
+    try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch {}
+  }
+  function normalizeExpenses(list) {
+    return list.map(e => ({
+      id: e.id || uid(),
+      title: String(e.title || 'Expense'),
+      amount: Math.max(0, Number(e.amount) || 0),
+      cat: CATS[e.cat] ? e.cat : 'Food',
+      mode: MODES[e.mode] ? e.mode : 'UPI',
+      bankDeducted: Math.max(0, Number(e.bankDeducted ?? (e.fromBank ? e.amount : 0)) || 0),
+      ts: Number(e.ts) || Date.now()
+    }));
+  }
+  function loadData(name) {
+    try {
+      const s = JSON.parse(localStorage.getItem(dataKey(name)));
+      if (s && Number(s.budget) > 0 && s.limits && Array.isArray(s.expenses)) {
+        return {
+          ...emptyData(),
+          ...s,
+          limits: { ...emptyData().limits, ...s.limits },
+          txnLimits: { ...defaultTxnLimits(), ...(s.txnLimits || {}) },
+          expenses: normalizeExpenses(s.expenses)
+        };
+      }
+    } catch {}
+    return null;
+  }
+  const save = () => {
+    if (!USER) return;
+    try { localStorage.setItem(dataKey(USER), JSON.stringify(S)); } catch {}
+  };
+  const icons = () => {
+    if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+  };
+
+  /* ---------- UI Helpers ---------- */
+  const flash = el => {
+    if (!el) return;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  };
+  const ibox = (cat, size) => {
+    const c = CATS[cat] || CATS.Food;
+    return `<span class="ibox" style="width:${size}px;height:${size}px;background:${c.color}20;color:${c.color}"><i data-lucide="${c.icon}"></i></span>`;
+  };
+
+  function level(p) {
+    return p > 100 ? 'over' : p >= 95 ? 'near' : p >= 75 ? 'watch' : 'ok';
+  }
+  const LV = {
+    ok:    { label: 'On track',    soft: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: 'check-circle-2', bar: null },
+    watch: { label: 'Watch spend', soft: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',       icon: 'alert-triangle', bar: '#f59e0b' },
+    near:  { label: 'Near limit',  soft: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',               icon: 'octagon-alert',  bar: '#ef4444' },
+    over:  { label: 'Over limit',  soft: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',               icon: 'octagon-alert',  bar: '#ef4444' }
+  };
+
+  function heatClass(amt, allowance) {
+    if (amt <= 0) return 'heat-0';
+    const ratio = allowance > 0 ? amt / allowance : 2;
+    if (ratio <= 0.55) return 'heat-1';
+    if (ratio <= 1.0) return 'heat-2';
+    if (ratio <= 1.8) return 'heat-3';
+    return 'heat-4';
+  }
+
+  function heatBadgeMeta(amt, allowance) {
+    if (amt <= 0) return { label: 'No spend', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' };
+    const ratio = allowance > 0 ? amt / allowance : 2;
+    if (ratio <= 0.55) return { label: 'Light day', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' };
+    if (ratio <= 1.0) return { label: 'Within limit', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' };
+    if (ratio <= 1.8) return { label: 'Above limit', cls: 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300' };
+    return { label: 'Heavy spend', cls: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' };
+  }
+
+  function inMonth(ts, y = new Date().getFullYear(), m = new Date().getMonth()) {
+    const d = new Date(ts);
+    return d.getMonth() === m && d.getFullYear() === y;
+  }
+  function stats(y = new Date().getFullYear(), m = new Date().getMonth()) {
+    const by = {};
+    NAMES.forEach(n => by[n] = 0);
+    S.expenses.filter(e => inMonth(e.ts, y, m)).forEach(e => { by[e.cat] += e.amount; });
+    const total = NAMES.reduce((s, n) => s + by[n], 0);
+    return { by, total, remaining: S.budget - total, pct: S.budget > 0 ? total / S.budget * 100 : 100 };
+  }
+  function fmtTime(ts) {
+    const d = new Date(ts), n = new Date();
+    const mid = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((mid(n) - mid(d)) / 864e5);
+    const day = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    let h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${day}, ${h}:${pad(d.getMinutes())} ${ap}`;
+  }
+  const dayLabel = key => {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const shortDayLabel = key => {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  };
+
+  /* ---------- Top Menu Bar Navigation ---------- */
+  function setActiveNav(targetId) {
+    document.querySelectorAll('#topMenuBar [data-nav]').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.nav === targetId);
+    });
+  }
+
+  function setupMenuBar() {
+    document.querySelectorAll('#topMenuBar [data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.nav;
+        setActiveNav(id);
+        const el = $(id);
+        if (!el) return;
+        if (id === 'overviewSection') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          flash($('hero'));
+        } else {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          flash(el);
+        }
+      });
+    });
+
+    $('navPlannerBtn').addEventListener('click', openBudgetModal);
+
+    // Highlight active section while scrolling
+    const sectionIds = ['overviewSection', 'limitsCard', 'addCard', 'calCard', 'catsCard', 'historyCard', 'bankCard'];
+    const updateActiveOnScroll = () => {
+      const scrollY = window.scrollY;
+      if (scrollY < 140) {
+        setActiveNav('overviewSection');
+        return;
+      }
+      const probe = 170;
+      let bestId = 'overviewSection';
+      let bestDist = Infinity;
+      sectionIds.forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= probe + 90 && rect.bottom >= 80) {
+          const dist = Math.abs(rect.top - probe);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestId = id;
+          }
+        }
+      });
+      setActiveNav(bestId);
+    };
+    window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
+  }
+
+  /* ---------- Toasts ---------- */
+  function toast({ msg, sub = '', icon = 'check-circle-2', color = '#ffd23f', undo = null, action = null, actionLabel = 'Adjust', actionIcon = 'sliders-horizontal', ms = 3200 }) {
+    const wrap = $('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast pointer-events-auto px-3.5 py-3 flex items-center gap-3';
+    const actFn = undo || action;
+    const actText = undo ? 'Undo' : actionLabel;
+    const actIc = undo ? 'undo-2' : actionIcon;
+    el.innerHTML = `
+      <span class="ibox w-9 h-9" style="background:${color}22;color:${color}"><i data-lucide="${icon}"></i></span>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs sm:text-sm font-semibold leading-snug truncate">${esc(msg)}</p>
+        ${sub ? `<p class="text-[11px] mute num truncate mt-0.5">${esc(sub)}</p>` : ''}
+      </div>
+      ${actFn ? `<button type="button" class="btn btn-ghost !py-1.5 !px-2.5 text-xs shrink-0"><i data-lucide="${actIc}"></i>${esc(actText)}</button>` : ''}
+      <span class="life" style="animation-duration:${ms}ms;background:${color}"></span>
+    `;
+    let acted = false;
+    const dismiss = () => {
+      if (!el.isConnected || el.dataset.gone) return;
+      el.dataset.gone = '1';
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 220);
+    };
+    const timer = setTimeout(() => { if (!acted) dismiss(); }, ms);
+    const btn = el.querySelector('button');
+    if (btn && actFn) {
+      btn.addEventListener('click', () => {
+        acted = true;
+        clearTimeout(timer);
+        actFn();
+        dismiss();
+      });
+    }
+    wrap.appendChild(el);
+    while (wrap.children.length > 3) wrap.firstElementChild.remove();
+    icons();
+  }
+
+  /* ---------- Bank Deduction Helper ---------- */
+  function deductFromBank(amount) {
+    if (!S.bank || amount <= 0) return 0;
+    const actual = Math.min(S.bank.balance, amount);
+    S.bank.balance = Math.max(0, S.bank.balance - actual);
+    return actual;
+  }
+
+  function updatePayBankBanner() {
+    const wrap = $('payBankWrap');
+    const warn = $('payBankWarn');
+    if (!S.bank || !MODES[UI.formMode].usesBank) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    $('payBankText').textContent = `Deduct from ${S.bank.name} (•••• ${S.bank.last4}) · Bal: ${inr(S.bank.balance)}`;
+    const amt = Number($('amount').value) || 0;
+    if ($('payBank').checked && amt > S.bank.balance) {
+      const shortfall = Math.round(amt - S.bank.balance);
+      warn.textContent = `Low bank balance: only ${inr(S.bank.balance)} will be deducted (${inr(shortfall)} shortfall).`;
+      warn.classList.remove('hidden');
+    } else {
+      warn.classList.add('hidden');
+    }
+  }
+
+  /* ---------- Renderers ---------- */
+  function renderHero() {
+    const { by, total, remaining, pct } = stats();
+    const lv = level(pct);
+    const n = new Date();
+    const dim = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+    const left = dim - n.getDate() + 1;
+    const safe = Math.max(0, remaining) / left;
+
+    let acc = 0;
+    const denom = Math.max(total, S.budget, 1);
+    const parts = NAMES.filter(k => by[k] > 0).map(k => {
+      const a0 = acc / denom * 360;
+      acc += by[k];
+      return `${CATS[k].color} ${a0}deg ${acc / denom * 360}deg`;
+    });
+    parts.push(`rgba(17,17,17,.14) ${acc / denom * 360}deg 360deg`);
+
+    const badge = lv === 'ok'
+      ? 'background:rgba(17,17,17,.12);color:#111'
+      : lv === 'watch'
+      ? 'background:#111;color:#ffd23f'
+      : 'background:#dc2626;color:#fff';
+
+    const legend = NAMES.map(k => `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/10 text-black/85 text-[11px] font-semibold num">
+        <span class="hero-dot" style="background:${CATS[k].color}"></span>
+        ${k} ${inr(by[k])}
+      </span>
+    `).join('');
+
+    $('hero').innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs sm:text-sm font-semibold text-black/65">Remaining this month</p>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full" style="${badge}">
+          <i data-lucide="${LV[lv].icon}" class="w-3.5 h-3.5"></i>
+          ${Math.round(pct)}% used · ${LV[lv].label}
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between gap-4 mt-3">
+        <div class="min-w-0">
+          <p class="num font-extrabold tracking-tight leading-none text-[2.45rem] sm:text-[2.85rem] ${remaining < 0 ? 'text-red-700' : ''}">
+            ${remaining < 0 ? '-' : ''}${inr(Math.abs(remaining))}
+          </p>
+          <p class="text-xs sm:text-sm text-black/65 mt-2 num font-medium">
+            of ${inr(S.budget)} budget · ${inr(total)} spent
+          </p>
+        </div>
+
+        <div class="relative shrink-0" role="img" aria-label="${Math.round(pct)} percent of budget used">
+          <div class="donut" style="background:conic-gradient(${parts.join(',')})"></div>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="num font-extrabold text-lg leading-none">${Math.round(pct)}%</span>
+            <span class="text-[10px] font-semibold text-black/65">used</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 rounded-2xl p-3.5 flex items-center gap-3" style="background:rgba(17,17,17,.085)">
+        <span class="ibox w-9 h-9" style="background:rgba(17,17,17,.12)"><i data-lucide="calendar-check"></i></span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-black/65">Safe daily spend</p>
+          <p class="num font-bold text-lg leading-tight">${inr(safe)}<span class="text-xs font-medium text-black/65"> / day</span></p>
+        </div>
+        <p class="ml-auto text-[11px] font-semibold text-black/65 text-right num">${left} day${left > 1 ? 's' : ''}<br>left</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 mt-4">${legend}</div>
+    `;
+  }
+
+  function renderForecast() {
+    const { by, total } = stats();
+    const now = new Date();
+    const daysElapsed = Math.max(1, now.getDate());
+    const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const dailyAvg = total / daysElapsed;
+    const projected = Math.round(dailyAvg * dim);
+    const diff = S.budget - projected;
+    const isOver = diff < 0;
+
+    let topCat = NAMES[0];
+    NAMES.forEach(k => { if (by[k] > by[topCat]) topCat = k; });
+    const topPct = total > 0 ? Math.round((by[topCat] / total) * 100) : 0;
+
+    const pillCls = isOver
+      ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
+      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
+
+    $('forecastCard').innerHTML = `
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="ibox w-9 h-9 soft" style="color: var(--brand);"><i data-lucide="trending-up"></i></span>
+          <div>
+            <h2 class="font-display font-bold text-sm leading-tight">Smart month-end forecast</h2>
+            <p class="text-[11px] mute">Based on ${inr(dailyAvg)}/day pace over ${daysElapsed} day${daysElapsed > 1 ? 's' : ''}</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${pillCls}">
+          ${total === 0 ? 'No spend yet' : isOver ? 'Trending over' : 'On pace'}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="soft rounded-xl p-3">
+          <p class="text-[11px] mute">Projected spend</p>
+          <p class="num font-extrabold text-base mt-0.5 ${isOver ? 'text-red-500' : ''}">~${inr(projected)}</p>
+          <p class="text-[11px] mute num mt-0.5">${isOver ? `~${inr(Math.abs(diff))} over limit` : `~${inr(diff)} saved`}</p>
+        </div>
+        <div class="soft rounded-xl p-3">
+          <p class="text-[11px] mute">Top category</p>
+          <p class="font-display font-extrabold text-base mt-0.5 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${CATS[topCat].color}"></span>
+            <span>${total > 0 ? topCat : '—'}</span>
+          </p>
+          <p class="text-[11px] mute num mt-0.5">${total > 0 ? `${topPct}% of total (${inr(by[topCat])})` : 'Add an expense'}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ---------- Transaction Limit Helpers & Card ---------- */
+  function getTxnLimits() {
+    if (!S.txnLimits) S.txnLimits = defaultTxnLimits();
+    return S.txnLimits;
+  }
+
+  function getTodayTxnCount() {
+    const todayKey = dk(Date.now());
+    return S.expenses.filter(e => dk(e.ts) === todayKey).length;
+  }
+
+  function checkTxnLimits(amount, ts = Date.now(), excludeId = null) {
+    const lim = getTxnLimits();
+    const cleanAmt = Math.round(Number(amount) || 0);
+    const perCap = Number(lim.perTxnMax) || 0;
+    const dayCap = Number(lim.dailyCountMax) || 0;
+    const targetDay = dk(ts);
+    const countOnDay = S.expenses.filter(e => dk(e.ts) === targetDay && e.id !== excludeId).length;
+    const overAmount = perCap > 0 && cleanAmt > perCap;
+    const overDaily = dayCap > 0 && countOnDay >= dayCap;
+    return { lim, perCap, dayCap, countOnDay, overAmount, overDaily, blocked: Boolean(lim.strictBlock && (overAmount || overDaily)) };
+  }
+
+  function updateTxnLimitHint() {
+    const box = $('txnLimitHint');
+    if (!box) return;
+    const lim = getTxnLimits();
+    const amt = Number($('amount').value) || 0;
+    const check = checkTxnLimits(amt, Date.now());
+    const notes = [];
+    if (check.overDaily) {
+      notes.push(`Today's limit reached (${check.countOnDay} / ${check.dayCap} txns)`);
+    }
+    if (amt > 0 && check.overAmount) {
+      notes.push(`${inr(amt)} exceeds ${inr(check.perCap)} per-transaction cap`);
+    }
+    if (!notes.length) {
+      box.classList.add('hidden');
+      return;
+    }
+    const cls = lim.strictBlock
+      ? 'bg-red-500/10 border-red-500/40 text-red-600 dark:text-red-300'
+      : 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300';
+    box.className = `rounded-xl px-3 py-2 text-xs font-medium border flex items-start gap-2 ${cls}`;
+    box.innerHTML = `
+      <i data-lucide="${lim.strictBlock ? 'shield-alert' : 'alert-triangle'}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+      <span class="flex-1">${esc(notes.join(' · '))}. ${lim.strictBlock ? 'Strict mode will block this unless you adjust limits.' : 'Will be allowed with a warning badge.'}</span>
+    `;
+    icons();
+  }
+
+  function renderTxnLimitsCard() {
+    const card = $('limitsCard');
+    if (!card) return;
+    const lim = getTxnLimits();
+    const perCap = Number(lim.perTxnMax) || 0;
+    const dayCap = Number(lim.dailyCountMax) || 0;
+    const todayCnt = getTodayTxnCount();
+    const overAmtCount = perCap > 0 ? S.expenses.filter(e => e.amount > perCap).length : 0;
+
+    const dayPct = dayCap > 0 ? Math.min(100, Math.round((todayCnt / dayCap) * 100)) : 0;
+    const dayStatus = dayCap === 0 ? 'ok' : (todayCnt >= dayCap ? 'over' : dayPct >= 75 ? 'watch' : 'ok');
+    const barColor = dayStatus === 'over' ? '#ef4444' : dayStatus === 'watch' ? '#f59e0b' : '#10b981';
+
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="ibox w-9 h-9 soft" style="color: var(--brand);"><i data-lucide="shield-check"></i></span>
+          <div class="min-w-0">
+            <h2 class="font-display font-bold text-sm leading-tight">Transaction limits</h2>
+            <p class="text-[11px] mute">Quickly adjust spend cap &amp; daily count</p>
+          </div>
+        </div>
+        <button type="button" id="openLimitsBtn" class="btn btn-ghost !py-1.5 !px-2.5 text-xs shrink-0"><i data-lucide="sliders-horizontal"></i>Adjust</button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Per-transaction ₹ cap -->
+        <div class="soft rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] mute">Max per transaction</p>
+            <p class="num font-extrabold text-base leading-tight mt-0.5">${perCap > 0 ? inr(perCap) : 'No cap'}</p>
+            <p class="text-[10px] mute num mt-0.5">${overAmtCount > 0 ? `${overAmtCount} past item${overAmtCount === 1 ? '' : 's'} above cap` : 'All items within cap'}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="decPerTxnBtn" class="btn btn-ghost !bg-[var(--card)] border !py-1.5 !px-2.5 text-xs" style="border-color: var(--line);" title="Decrease by ₹100">−₹100</button>
+            <button type="button" id="incPerTxnBtn" class="btn btn-ghost !bg-[var(--card)] border !py-1.5 !px-2.5 text-xs" style="border-color: var(--line);" title="Increase by ₹100">+₹100</button>
+          </div>
+        </div>
+
+        <!-- Daily transaction count cap -->
+        <div class="soft rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] mute">Daily transaction cap</p>
+              <p class="num font-extrabold text-base leading-tight mt-0.5">${dayCap > 0 ? `${todayCnt} / ${dayCap} today` : `${todayCnt} today · No cap`}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="decDailyBtn" class="btn btn-ghost !bg-[var(--card)] border !py-1.5 !px-2.5 text-xs" style="border-color: var(--line);" title="Decrease by 1">−1</button>
+              <button type="button" id="incDailyBtn" class="btn btn-ghost !bg-[var(--card)] border !py-1.5 !px-2.5 text-xs" style="border-color: var(--line);" title="Increase by 1">+1</button>
+            </div>
+          </div>
+          ${dayCap > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${dayPct}%;background:${barColor}"></div></div>` : ''}
+        </div>
+
+        <!-- Mode toggle -->
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <span class="text-[11px] mute flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full ${lim.strictBlock ? 'bg-red-500' : 'bg-amber-500'}"></span>
+            ${lim.strictBlock ? 'Strict mode: blocks excess txns' : 'Warn mode: flags excess txns'}
+          </span>
+          <button type="button" id="toggleStrictBtn" class="pill !py-1 !px-2.5 text-[11px] ${lim.strictBlock ? 'on' : ''}">
+            ${lim.strictBlock ? 'Strict ON' : 'Warn only'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    $('openLimitsBtn').addEventListener('click', openLimitsModal);
+    $('decPerTxnBtn').addEventListener('click', () => {
+      lim.perTxnMax = Math.max(0, (Number(lim.perTxnMax) || 0) - 100);
+      save(); renderTxnLimitsCard(); renderList(); updateTxnLimitHint();
+      flash($('limitsCard'));
+      toast({ msg: lim.perTxnMax > 0 ? `Per-txn limit: ${inr(lim.perTxnMax)}` : 'Per-txn limit removed', icon: 'shield-check', color: '#ffd23f', ms: 1600 });
+    });
+    $('incPerTxnBtn').addEventListener('click', () => {
+      lim.perTxnMax = Math.min(100000, (Number(lim.perTxnMax) || 0) + 100);
+      save(); renderTxnLimitsCard(); renderList(); updateTxnLimitHint();
+      flash($('limitsCard'));
+      toast({ msg: `Per-txn limit: ${inr(lim.perTxnMax)}`, icon: 'shield-check', color: '#ffd23f', ms: 1600 });
+    });
+    $('decDailyBtn').addEventListener('click', () => {
+      lim.dailyCountMax = Math.max(0, (Number(lim.dailyCountMax) || 0) - 1);
+      save(); renderTxnLimitsCard(); updateTxnLimitHint();
+      flash($('limitsCard'));
+      toast({ msg: lim.dailyCountMax > 0 ? `Daily cap: ${lim.dailyCountMax} txns/day` : 'Daily count cap removed', icon: 'shield-check', color: '#ffd23f', ms: 1600 });
+    });
+    $('incDailyBtn').addEventListener('click', () => {
+      lim.dailyCountMax = Math.min(50, (Number(lim.dailyCountMax) || 0) + 1);
+      save(); renderTxnLimitsCard(); updateTxnLimitHint();
+      flash($('limitsCard'));
+      toast({ msg: `Daily cap: ${lim.dailyCountMax} txns/day`, icon: 'shield-check', color: '#ffd23f', ms: 1600 });
+    });
+    $('toggleStrictBtn').addEventListener('click', () => {
+      lim.strictBlock = !lim.strictBlock;
+      save(); renderTxnLimitsCard(); updateTxnLimitHint();
+      flash($('limitsCard'));
+      toast({ msg: lim.strictBlock ? 'Strict block mode ON' : 'Warn-only mode ON', sub: lim.strictBlock ? 'Excess transactions will be blocked' : 'Excess transactions show a warning badge', icon: 'shield-check', color: '#ffd23f', ms: 1800 });
+    });
+  }
+
+  function openLimitsModal() {
+    const lim = getTxnLimits();
+    $('lmPerTxn').value = lim.perTxnMax;
+    $('lmDailyCount').value = lim.dailyCountMax;
+    $('lmStrict').checked = Boolean(lim.strictBlock);
+    $('lmErr').textContent = '';
+    $('limitsModal').classList.remove('hidden');
+    icons();
+    $('lmPerTxn').focus();
+  }
+  const closeLimitsModal = () => $('limitsModal').classList.add('hidden');
+  $('lmClose').addEventListener('click', closeLimitsModal);
+  $('lmCancel').addEventListener('click', closeLimitsModal);
+  $('limitsModal').addEventListener('mousedown', e => { if (e.target === $('limitsModal')) closeLimitsModal(); });
+  $('limitsModal').querySelectorAll('[data-set-pertxn]').forEach(btn => {
+    btn.addEventListener('click', () => { $('lmPerTxn').value = btn.dataset.setPertxn; $('lmErr').textContent = ''; });
+  });
+  $('limitsModal').querySelectorAll('[data-set-daily]').forEach(btn => {
+    btn.addEventListener('click', () => { $('lmDailyCount').value = btn.dataset.setDaily; $('lmErr').textContent = ''; });
+  });
+  $('limitsForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = Number($('lmPerTxn').value);
+    const d = Number($('lmDailyCount').value);
+    if (!Number.isFinite(p) || p < 0 || p > 100000) { $('lmErr').textContent = 'Per-transaction cap must be between ₹0 and ₹1,00,000.'; return; }
+    if (!Number.isFinite(d) || d < 0 || d > 50) { $('lmErr').textContent = 'Daily count cap must be between 0 and 50.'; return; }
+    S.txnLimits = { perTxnMax: Math.round(p), dailyCountMax: Math.round(d), strictBlock: $('lmStrict').checked };
+    save();
+    closeLimitsModal();
+    renderTxnLimitsCard();
+    renderList();
+    updateTxnLimitHint();
+    flash($('limitsCard'));
+    toast({ msg: 'Transaction limits saved', sub: `${p > 0 ? inr(p) + '/txn' : 'No ₹ cap'} · ${d > 0 ? Math.round(d) + '/day' : 'No daily cap'}`, icon: 'shield-check', color: '#ffd23f' });
+  });
+
+  function renderBank() {
+    const b = S.bank;
+    if (!b) {
+      $('bank').innerHTML = `
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="ibox w-9 h-9 soft" style="color: var(--brand);"><i data-lucide="landmark"></i></span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <h2 class="font-display font-bold text-sm leading-tight">Bank wallet</h2>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Simulated · Local</span>
+              </div>
+              <p class="text-[11px] mute mt-0.5">Optional wallet to auto-deduct UPI/Card spends</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="bkOpenBtn" class="btn btn-primary flex-1 text-xs !py-2"><i data-lucide="plus"></i>Link account</button>
+          <button type="button" id="bkDemoBtn" class="btn btn-ghost text-xs !py-2"><i data-lucide="sparkles"></i>Try demo (₹4,200)</button>
+        </div>
+      `;
+      $('bkOpenBtn').addEventListener('click', () => openBankModal());
+      $('bkDemoBtn').addEventListener('click', () => {
+        S.bank = { name: 'State Bank of India', holder: USER, last4: '4821', balance: 4200 };
+        save();
+        renderBank();
+        updatePayBankBanner();
+        flash($('bankCard'));
+        toast({ msg: 'Demo bank linked', sub: 'SBI •••• 4821 · ₹4,200 simulated balance', icon: 'landmark', color: '#ffd23f' });
+      });
+      updatePayBankBanner();
+      return;
+    }
+
+    $('bank').innerHTML = `
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <span class="text-[11px] font-semibold mute flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          ${esc(b.name)} · •••• ${esc(b.last4)}
+        </span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Simulated · Local</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="ibox w-10 h-10 bg-[#ffd23f] text-[#111]"><i data-lucide="landmark"></i></span>
+          <div class="min-w-0">
+            <p class="num font-extrabold text-xl leading-tight">${inr(b.balance)}</p>
+            <p class="text-[11px] mute truncate">${esc(b.holder)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="topOpenBtn" class="btn btn-primary !py-2 !px-3 text-xs"><i data-lucide="plus"></i>Add money</button>
+          <button type="button" id="bkEditBtn" class="btn btn-ghost !py-2 !px-2.5 text-xs" aria-label="Edit bank account"><i data-lucide="pencil"></i></button>
+        </div>
+      </div>
+    `;
+    $('topOpenBtn').addEventListener('click', openTopModal);
+    $('bkEditBtn').addEventListener('click', () => openBankModal(b));
+    updatePayBankBanner();
+  }
+
+  /* ---------- Gradient Spending Calendar Helpers ---------- */
+  function updateCalDaySummary(key, dailyMap, countMap, allowance) {
+    const el = $('calDaySummary');
+    if (!el) return;
+    const todayKey = dk(Date.now());
+    const activeKey = key || UI.day || todayKey;
+    const amt = dailyMap[activeKey] || 0;
+    const cnt = countMap[activeKey] || 0;
+    const pct = allowance > 0 ? Math.round((amt / allowance) * 100) : 0;
+    const meta = heatBadgeMeta(amt, allowance);
+    const prefix = key && key !== UI.day ? 'Preview' : UI.day ? 'Selected' : (activeKey === todayKey ? 'Today' : 'Summary');
+
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+        <span class="font-bold" style="color: var(--ink);">${prefix} · ${dayLabel(activeKey)}:</span>
+        <span class="font-extrabold text-sm" style="color: var(--brand);">${inr(amt)} spent</span>
+        <span class="mute">${cnt > 0 ? `(${cnt} item${cnt === 1 ? '' : 's'} · ${pct}% of ${inr(allowance)}/day)` : `(No spend · ${inr(allowance)}/day limit)`}</span>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${meta.cls}">${meta.label}</span>
+    `;
+  }
+
+  function buildCalGrid(container, year, month, opts = {}) {
+    const todayKey = dk(Date.now());
+    const dim = new Date(year, month + 1, 0).getDate();
+    const firstDow = new Date(year, month, 1).getDay();
+    const dailyMap = {};
+    const countMap = {};
+    S.expenses.filter(e => inMonth(e.ts, year, month)).forEach(e => {
+      const k = dk(e.ts);
+      dailyMap[k] = (dailyMap[k] || 0) + e.amount;
+      countMap[k] = (countMap[k] || 0) + 1;
+    });
+    const allowance = S.budget / dim;
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    let html = days.map(d => `<div class="cal-head">${d}</div>`).join('');
+    for (let i = 0; i < firstDow; i++) html += `<div class="cal-empty"></div>`;
+    for (let day = 1; day <= dim; day++) {
+      const key = `${year}-${pad(month + 1)}-${pad(day)}`;
+      const amt = dailyMap[key] || 0;
+      const cnt = countMap[key] || 0;
+      const isFuture = key > todayKey;
+      const isToday = key === todayKey;
+      const isSel = opts.selected === key;
+      const over = amt > allowance && allowance > 0;
+
+      const classes = ['cal-cell', heatClass(amt, allowance)];
+      if (isToday) classes.push('today');
+      if (isFuture) classes.push('future');
+      if (isSel) classes.push('sel');
+
+      const tooltip = amt > 0
+        ? `${dayLabel(key)}: ${inr(amt)} spent (${cnt} item${cnt === 1 ? '' : 's'})`
+        : `${dayLabel(key)}: ₹0 spent`;
+
+      html += `<button type="button" class="${classes.join(' ')}" data-day="${key}" title="${esc(tooltip)}" aria-label="${esc(tooltip)}">
+        <span class="day-num">${day}</span>
+        ${amt > 0 ? `<span class="amt num">₹${compact(amt)}</span>` : (!isFuture ? '<span class="amt num">₹0</span>' : '')}
+        ${over && !isFuture ? '<span class="dot"></span>' : ''}
+      </button>`;
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll('[data-day]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (opts.onSelect) opts.onSelect(btn.dataset.day);
+      });
+      if (opts.onHover) {
+        btn.addEventListener('mouseenter', () => opts.onHover(btn.dataset.day));
+        btn.addEventListener('focus', () => opts.onHover(btn.dataset.day));
+      }
+    });
+    if (opts.onLeave) {
+      container.onmouseleave = opts.onLeave;
+    }
+
+    const now = new Date();
+    const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+    const isPastMonth = year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth());
+    const checkLimit = isCurrentMonth ? now.getDate() : isPastMonth ? dim : 0;
+    let noSpendDays = 0;
+    for (let d = 1; d <= checkLimit; d++) {
+      const k = `${year}-${pad(month + 1)}-${pad(d)}`;
+      if (!dailyMap[k]) noSpendDays++;
+    }
+    let peakKey = null;
+    let peakAmt = 0;
+    Object.entries(dailyMap).forEach(([k, v]) => {
+      if (v > peakAmt) { peakAmt = v; peakKey = k; }
+    });
+
+    return { dailyMap, countMap, allowance, dim, noSpendDays, peakKey, peakAmt, isFutureMonth: checkLimit === 0 };
+  }
+
+  function renderCal() {
+    const label = new Date(CAL.y, CAL.m, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    $('calTitle').textContent = label;
+    const calData = buildCalGrid($('cal'), CAL.y, CAL.m, {
+      selected: UI.day,
+      onSelect: key => {
+        UI.day = UI.day === key ? null : key;
+        renderCal();
+        renderList();
+        flash($('historyCard'));
+        if (UI.day) {
+          const amt = calData.dailyMap[UI.day] || 0;
+          toast({ msg: `${shortDayLabel(UI.day)} · ${inr(amt)} spent`, sub: 'Filtered expense history below', icon: 'calendar', color: '#ffd23f', ms: 1900 });
+          $('historyCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      },
+      onHover: key => {
+        UI.hoverDay = key;
+        updateCalDaySummary(key, calData.dailyMap, calData.countMap, calData.allowance);
+      },
+      onLeave: () => {
+        UI.hoverDay = null;
+        updateCalDaySummary(null, calData.dailyMap, calData.countMap, calData.allowance);
+      }
+    });
+
+    updateCalDaySummary(UI.hoverDay, calData.dailyMap, calData.countMap, calData.allowance);
+
+    const { dailyMap, allowance, noSpendDays, peakKey, peakAmt, isFutureMonth } = calData;
+    const insightWrap = $('calInsights');
+    if (isFutureMonth) {
+      insightWrap.innerHTML = `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full soft mute">Upcoming month</span>`;
+    } else {
+      insightWrap.innerHTML = `
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 num">
+          <i data-lucide="leaf" class="w-3 h-3"></i>
+          ${noSpendDays} no-spend day${noSpendDays === 1 ? '' : 's'}
+        </span>
+        ${peakKey ? `
+          <button type="button" id="calPeakBtn" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300 hover:brightness-95 num" title="Tap to filter highest spend day">
+            <i data-lucide="flame" class="w-3 h-3"></i>
+            Peak: ${shortDayLabel(peakKey)} (${inr(peakAmt)})
+          </button>
+        ` : ''}
+      `;
+      const peakBtn = $('calPeakBtn');
+      if (peakBtn) {
+        peakBtn.addEventListener('click', () => {
+          UI.day = peakKey;
+          renderCal();
+          renderList();
+          flash($('historyCard'));
+          $('historyCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+    }
+
+    const monthTotal = Object.values(dailyMap).reduce((a, b) => a + b, 0);
+    const overDays = Object.values(dailyMap).filter(v => v > allowance && allowance > 0).length;
+    $('calMeta').textContent = `Total ${label}: ${inr(monthTotal)} · Daily allowance: ${inr(allowance)}/day${overDays ? ` · ${overDays} day${overDays > 1 ? 's' : ''} above limit` : ''}`;
+  }
+
+  function renderCats() {
+    const { by } = stats();
+    $('clearCatMini').classList.toggle('hidden', UI.cat === 'All');
+    $('cats').innerHTML = NAMES.map(name => {
+      const spent = by[name];
+      const lim = Number(S.limits[name]) || 0;
+      const pct = lim > 0 ? spent / lim * 100 : (spent > 0 ? 101 : 0);
+      const lv = level(pct);
+      const active = UI.cat === name;
+      const barColor = LV[lv].bar || CATS[name].color;
+      return `
+        <button type="button" id="bar-${name}" class="cat-row ${active ? 'active' : ''}" data-cat="${name}" aria-pressed="${active}">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${ibox(name, 38)}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="font-display font-bold text-sm leading-tight">${name}</p>
+                  ${lv !== 'ok' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${LV[lv].soft}">${LV[lv].label}</span>` : ''}
+                </div>
+                <p class="text-xs mute num mt-0.5"><strong>${inr(spent)}</strong> of ${inr(lim)}</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full shrink-0 num ${LV[lv].soft}">
+              ${Math.round(pct)}%
+            </span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${barColor}"></div>
+          </div>
+        </button>
+      `;
+    }).join('');
+    $('cats').querySelectorAll('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.cat;
+        UI.cat = UI.cat === c ? 'All' : c;
+        renderCats();
+        renderFilters();
+        renderList();
+        flash($('historyCard'));
+      });
+    });
+  }
+
+  function renderChips() {
+    $('chips').innerHTML = QUICK.map((q, idx) => `
+      <button type="button" class="chip" data-qidx="${idx}">
+        <i data-lucide="${CATS[q.c].icon}"></i>
+        <span>+${inr(q.a)} ${esc(q.t)}</span>
+      </button>
+    `).join('');
+    $('chips').querySelectorAll('[data-qidx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = QUICK[Number(btn.dataset.qidx)];
+        if (!q) return;
+        addExpenseRecord({ title: q.t, amount: q.a, cat: q.c, mode: q.m, ts: Date.now(), useBank: Boolean(S.bank && MODES[q.m].usesBank) });
+      });
+    });
+  }
+
+  function renderFormCats() {
+    $('formCats').innerHTML = NAMES.map(c => {
+      const on = UI.formCat === c;
+      return `<button type="button" role="radio" aria-checked="${on}" data-fcat="${c}" class="pill ${on ? 'on' : ''}"><i data-lucide="${CATS[c].icon}"></i>${c}</button>`;
+    }).join('');
+    $('formCats').querySelectorAll('[data-fcat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        UI.formCat = btn.dataset.fcat;
+        renderFormCats();
+        icons();
+      });
+    });
+  }
+
+  function renderFormModes() {
+    $('formModes').innerHTML = MODE_NAMES.map(m => {
+      const on = UI.formMode === m;
+      return `<button type="button" role="radio" aria-checked="${on}" data-fmode="${m}" class="mode-pill ${on ? 'on' : ''}"><i data-lucide="${MODES[m].icon}"></i>${MODES[m].label}</button>`;
+    }).join('');
+    $('formModes').querySelectorAll('[data-fmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        UI.formMode = btn.dataset.fmode;
+        renderFormModes();
+        updatePayBankBanner();
+        icons();
+      });
+    });
+  }
+
+  function renderFilters() {
+    const opts = ['All', ...NAMES];
+    $('filters').innerHTML = opts.map(c => {
+      const on = UI.cat === c;
+      const ic = c === 'All' ? 'layout-grid' : CATS[c].icon;
+      return `<button type="button" data-filt="${c}" class="pill ${on ? 'on' : ''}"><i data-lucide="${ic}"></i>${c}</button>`;
+    }).join('');
+    $('filters').querySelectorAll('[data-filt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        UI.cat = btn.dataset.filt;
+        renderCats();
+        renderFilters();
+        renderList();
+        flash($('historyCard'));
+      });
+    });
+  }
+
+  function getFilteredExpenses() {
+    const q = UI.q.trim().toLowerCase();
+    const list = S.expenses.filter(e => {
+      if (UI.cat !== 'All' && e.cat !== UI.cat) return false;
+      if (UI.day && dk(e.ts) !== UI.day) return false;
+      if (q && !e.title.toLowerCase().includes(q) && !e.cat.toLowerCase().includes(q) && !(e.mode || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const sorted = [...list];
+    if (UI.sort === 'newest') sorted.sort((a, b) => b.ts - a.ts);
+    else if (UI.sort === 'oldest') sorted.sort((a, b) => a.ts - b.ts);
+    else if (UI.sort === 'highest') sorted.sort((a, b) => b.amount - a.amount);
+    else if (UI.sort === 'lowest') sorted.sort((a, b) => a.amount - b.amount);
+    return sorted;
+  }
+
+  function renderList() {
+    const filtered = getFilteredExpenses();
+    const sum = filtered.reduce((s, e) => s + e.amount, 0);
+    const hasFilter = UI.cat !== 'All' || UI.day !== null || UI.q.trim().length > 0;
+
+    $('shownMeta').textContent = `${filtered.length} of ${S.expenses.length} item${S.expenses.length === 1 ? '' : 's'} · ${inr(sum)}`;
+    $('clearSearch').classList.toggle('hidden', !UI.q);
+
+    if (hasFilter) {
+      const parts = [];
+      if (UI.cat !== 'All') parts.push(UI.cat);
+      if (UI.day) parts.push(shortDayLabel(UI.day));
+      if (UI.q.trim()) parts.push(`"${UI.q.trim()}"`);
+      $('activeFilterText').textContent = `Filtered by ${parts.join(' · ')}`;
+      $('activeFilterBar').classList.remove('hidden');
+    } else {
+      $('activeFilterBar').classList.add('hidden');
+    }
+
+    if (!filtered.length) {
+      $('list').innerHTML = `
+        <li class="text-center py-10 px-4 rounded-2xl soft border border-dashed" style="border-color: var(--line);">
+          <span class="ibox w-12 h-12 mx-auto mb-3 bg-black/5 dark:bg-white/5 mute"><i data-lucide="${hasFilter ? 'search-x' : 'receipt'}"></i></span>
+          <p class="font-display font-bold text-sm">${hasFilter ? 'No matching expenses' : 'No expenses recorded yet'}</p>
+          <p class="text-xs mute mt-1 max-w-xs mx-auto">${hasFilter ? 'Try changing your search keyword or clearing active category/day filters.' : 'Tap a quick chip above or add your first expense to start tracking.'}</p>
+          ${hasFilter ? '<button type="button" id="emptyClearBtn" class="btn btn-primary mt-4 text-xs"><i data-lucide="filter-x"></i>Clear search &amp; filters</button>' : ''}
+        </li>
+      `;
+      const emptyBtn = $('emptyClearBtn');
+      if (emptyBtn) emptyBtn.addEventListener('click', clearAllFilters);
+      icons();
+      return;
+    }
+
+    const perCapVal = Number(getTxnLimits().perTxnMax) || 0;
+    $('list').innerHTML = filtered.map(e => {
+      const isNew = e.id === UI.lastNewId;
+      const modeMeta = MODES[e.mode] || MODES.UPI;
+      const overCap = perCapVal > 0 && e.amount > perCapVal;
+      return `
+        <li data-id="${esc(e.id)}" class="${isNew ? 'row-new' : 'border border-transparent hover:border-[var(--line)] hover:bg-[var(--soft)]'} flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            ${ibox(e.cat, 40)}
+            <div class="min-w-0">
+              <p class="font-semibold text-sm truncate">${esc(e.title)}</p>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mute mt-0.5">
+                <span>${e.cat}</span>
+                <span>·</span>
+                <span>${fmtTime(e.ts)}</span>
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 font-semibold text-[10px]">
+                  <i data-lucide="${modeMeta.icon}" class="w-2.5 h-2.5"></i>${modeMeta.label}${e.bankDeducted > 0 ? ' · Bank' : ''}
+                </span>
+                ${overCap ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 font-bold text-[10px]" title="Exceeds ${inr(perCapVal)} per-transaction limit"><i data-lucide="alert-triangle" class="w-2.5 h-2.5"></i>&gt;${inr(perCapVal)} cap</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <span class="num font-bold text-sm mr-1">-${inr(e.amount)}</span>
+            <button type="button" data-edit="${esc(e.id)}" class="p-1.5 rounded-lg mute hover:text-yellow-500 hover:bg-black/5 dark:hover:bg-white/5 transition" aria-label="Edit ${esc(e.title)}" title="Edit expense"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-del="${esc(e.id)}" class="p-1.5 rounded-lg mute hover:text-red-500 hover:bg-red-500/10 transition" aria-label="Delete ${esc(e.title)}" title="Delete expense"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </li>
+      `;
+    }).join('');
+
+    $('list').querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openEditModal(btn.dataset.edit));
+    });
+    $('list').querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => deleteExpenseById(btn.dataset.del));
+    });
+    icons();
+  }
+
+  function renderAll(resetLastNew = true) {
+    renderHero();
+    renderForecast();
+    renderTxnLimitsCard();
+    renderBank();
+    renderCal();
+    renderCats();
+    renderFilters();
+    renderList();
+    updateTxnLimitHint();
+    icons();
+    if (resetLastNew) UI.lastNewId = null;
+  }
+
+  /* ---------- Core Actions: Add / Delete + Undo / Edit ---------- */
+  function addExpenseRecord({ title, amount, cat, mode, ts, useBank }) {
+    const cleanAmt = Math.round(amount);
+    const limitCheck = checkTxnLimits(cleanAmt, ts || Date.now());
+    if (limitCheck.blocked) {
+      const reason = limitCheck.overDaily
+        ? `Daily limit reached (${limitCheck.countOnDay}/${limitCheck.dayCap} today)`
+        : `${inr(cleanAmt)} exceeds ${inr(limitCheck.perCap)} per-txn limit`;
+      flash($('limitsCard'));
+      if (limitCheck.overAmount) setFieldErr('amount', 'amountErr', `Exceeds your ${inr(limitCheck.perCap)} per-transaction limit.`);
+      toast({
+        msg: 'Blocked by transaction limit',
+        sub: reason,
+        icon: 'shield-alert',
+        color: '#ef4444',
+        action: openLimitsModal,
+        actionLabel: 'Adjust',
+        actionIcon: 'sliders-horizontal',
+        ms: 4800
+      });
+      return false;
+    }
+    const warnLimit = limitCheck.overDaily
+      ? `Over daily cap (${limitCheck.countOnDay + 1}/${limitCheck.dayCap})`
+      : limitCheck.overAmount
+      ? `Above ${inr(limitCheck.perCap)} per-txn cap`
+      : '';
+    const shouldBank = Boolean(useBank && S.bank && MODES[mode].usesBank);
+    const prevPctLevel = level(stats().pct);
+    const bankDeducted = shouldBank ? deductFromBank(cleanAmt) : 0;
+    const shortfall = shouldBank ? Math.max(0, cleanAmt - bankDeducted) : 0;
+
+    const exp = {
+      id: uid(),
+      title: title.trim(),
+      amount: cleanAmt,
+      cat,
+      mode,
+      bankDeducted,
+      ts: ts || Date.now()
+    };
+
+    S.expenses.unshift(exp);
+
+    if (UI.cat !== 'All' && UI.cat !== cat) UI.cat = 'All';
+    if (UI.day && UI.day !== dk(exp.ts)) UI.day = null;
+    if (UI.q.trim()) { UI.q = ''; $('search').value = ''; }
+
+    UI.lastNewId = exp.id;
+    save();
+    renderAll(false);
+
+    flash($('hero'));
+    flash($('bar-' + cat));
+    if (bankDeducted > 0) flash($('bankCard'));
+    const newRow = $('list').querySelector(`[data-id="${exp.id}"]`);
+    if (newRow) newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    const st = stats();
+    const budgetLv = level(st.pct);
+    const catLv = level((st.by[cat] / (S.limits[cat] || 1)) * 100);
+    const showWarn = (budgetLv !== 'ok' && budgetLv !== prevPctLevel) ? budgetLv : (catLv !== 'ok' && S.limits[cat] ? catLv : null);
+
+    let sub = `${inr(st.remaining)} remaining`;
+    if (warnLimit) sub = `${warnLimit} · ${inr(st.remaining)} left`;
+    else if (shortfall > 0) sub = `Low bank balance · deducted ${inr(bankDeducted)} only`;
+    else if (bankDeducted > 0) sub = `${mode} · Bank bal: ${inr(S.bank.balance)}`;
+    else if (showWarn) sub = `${cat}: ${inr(st.by[cat])} / ${inr(S.limits[cat])}`;
+
+    const toastColor = (warnLimit || shortfall > 0) ? '#f59e0b' : showWarn ? (showWarn === 'watch' ? '#f59e0b' : '#ef4444') : CATS[cat].color;
+    const toastIcon = (warnLimit || shortfall > 0) ? 'alert-triangle' : showWarn ? LV[showWarn].icon : CATS[cat].icon;
+
+    toast({
+      msg: showWarn ? `Added ${inr(cleanAmt)} · ${LV[showWarn].label}` : `Added ${inr(cleanAmt)} — ${exp.title}`,
+      sub,
+      icon: toastIcon,
+      color: toastColor,
+      ms: 4200,
+      undo: () => {
+        const idx = S.expenses.findIndex(x => x.id === exp.id);
+        if (idx === -1) return;
+        const [removed] = S.expenses.splice(idx, 1);
+        if (removed.bankDeducted > 0 && S.bank) S.bank.balance += removed.bankDeducted;
+        UI.lastNewId = null;
+        save();
+        renderAll();
+        flash($('hero'));
+        flash($('bar-' + removed.cat));
+        toast({ msg: `Undid "${removed.title}"`, sub: removed.bankDeducted > 0 ? `${inr(removed.bankDeducted)} returned to bank` : 'Removed from budget', icon: 'undo-2', color: '#ffd23f', ms: 2200 });
+      }
+    });
+    UI.lastNewId = null;
+    return true;
+  }
+
+  function deleteExpenseById(id) {
+    const idx = S.expenses.findIndex(x => x.id === id);
+    if (idx === -1) return;
+    const [removed] = S.expenses.splice(idx, 1);
+    const refund = removed.bankDeducted || 0;
+    if (refund > 0 && S.bank) S.bank.balance += refund;
+    save();
+    renderAll();
+    flash($('hero'));
+    flash($('bar-' + removed.cat));
+    if (refund > 0) flash($('bankCard'));
+
+    toast({
+      msg: `Deleted "${removed.title}"`,
+      sub: refund > 0 ? `${inr(refund)} refunded to ${S.bank ? S.bank.name : 'bank'}` : `${inr(removed.amount)} returned to budget`,
+      icon: 'trash-2',
+      color: '#ef4444',
+      ms: 5000,
+      undo: () => {
+        const reDeduct = refund > 0 && S.bank ? deductFromBank(refund) : 0;
+        const restored = { ...removed, bankDeducted: reDeduct };
+        S.expenses.splice(Math.min(idx, S.expenses.length), 0, restored);
+        save();
+        renderAll();
+        flash($('hero'));
+        flash($('bar-' + removed.cat));
+        toast({ msg: `Restored "${removed.title}"`, sub: `${inr(removed.amount)} added back`, icon: 'undo-2', color: '#ffd23f', ms: 2200 });
+      }
+    });
+  }
+
+  function clearAllFilters() {
+    UI.q = '';
+    UI.cat = 'All';
+    UI.day = null;
+    $('search').value = '';
+    renderCal();
+    renderCats();
+    renderFilters();
+    renderList();
+    flash($('historyCard'));
+  }
+
+  /* ---------- Edit Expense Modal ---------- */
+  function renderEditSelectors() {
+    $('edCats').innerHTML = NAMES.map(c =>
+      `<button type="button" data-ecat="${c}" class="pill ${ED.cat === c ? 'on' : ''}"><i data-lucide="${CATS[c].icon}"></i>${c}</button>`
+    ).join('');
+    $('edModes').innerHTML = MODE_NAMES.map(m =>
+      `<button type="button" data-emode="${m}" class="mode-pill ${ED.mode === m ? 'on' : ''}"><i data-lucide="${MODES[m].icon}"></i>${MODES[m].label}</button>`
+    ).join('');
+    $('edCats').querySelectorAll('[data-ecat]').forEach(btn => {
+      btn.addEventListener('click', () => { ED.cat = btn.dataset.ecat; renderEditSelectors(); icons(); });
+    });
+    $('edModes').querySelectorAll('[data-emode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ED.mode = btn.dataset.emode;
+        renderEditSelectors();
+        $('edBankWrap').classList.toggle('hidden', !S.bank || !MODES[ED.mode].usesBank);
+        icons();
+      });
+    });
+  }
+
+  function openEditModal(id) {
+    const exp = S.expenses.find(e => e.id === id);
+    if (!exp) return;
+    $('edId').value = exp.id;
+    $('edName').value = exp.title;
+    $('edAmount').value = exp.amount;
+    $('edDate').value = dk(exp.ts);
+    ED.cat = exp.cat;
+    ED.mode = MODES[exp.mode] ? exp.mode : 'UPI';
+    $('edErr').textContent = '';
+
+    renderEditSelectors();
+    if (S.bank && MODES[ED.mode].usesBank) {
+      $('edBankWrap').classList.remove('hidden');
+      $('edPayBank').checked = exp.bankDeducted > 0;
+      $('edPayBankText').textContent = `Sync with ${S.bank.name} (•••• ${S.bank.last4})`;
+    } else {
+      $('edBankWrap').classList.add('hidden');
+      $('edPayBank').checked = false;
+    }
+
+    $('editModal').classList.remove('hidden');
+    icons();
+    $('edName').focus();
+  }
+  const closeEditModal = () => $('editModal').classList.add('hidden');
+  $('edClose').addEventListener('click', closeEditModal);
+  $('edCancel').addEventListener('click', closeEditModal);
+  $('editModal').addEventListener('mousedown', e => { if (e.target === $('editModal')) closeEditModal(); });
+
+  $('editForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = $('edId').value;
+    const exp = S.expenses.find(x => x.id === id);
+    if (!exp) return;
+
+    const title = $('edName').value.trim();
+    const amt = Number($('edAmount').value);
+    const dateVal = $('edDate').value;
+    if (title.length < 2) { $('edErr').textContent = 'Enter at least 2 characters for the title.'; return; }
+    if (!Number.isFinite(amt) || amt <= 0 || amt > 100000) { $('edErr').textContent = 'Enter a valid amount between ₹1 and ₹1,00,000.'; return; }
+    const cleanAmt = Math.round(amt);
+    const lim = getTxnLimits();
+    if (lim.strictBlock && lim.perTxnMax > 0 && cleanAmt > lim.perTxnMax && cleanAmt > exp.amount) {
+      $('edErr').textContent = `Exceeds your ${inr(lim.perTxnMax)} per-transaction limit. Adjust limits or enter a lower amount.`;
+      return;
+    }
+
+    if (exp.bankDeducted > 0 && S.bank) S.bank.balance += exp.bankDeducted;
+    const shouldBank = Boolean(S.bank && MODES[ED.mode].usesBank && $('edPayBank').checked);
+    const newDeduct = shouldBank ? deductFromBank(cleanAmt) : 0;
+
+    let newTs = exp.ts;
+    if (dateVal && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+      const oldD = new Date(exp.ts);
+      const [y, m, d] = dateVal.split('-').map(Number);
+      const merged = new Date(y, m - 1, d, oldD.getHours(), oldD.getMinutes(), 0, 0);
+      newTs = merged.getTime();
+    }
+
+    exp.title = title;
+    exp.amount = cleanAmt;
+    exp.cat = ED.cat;
+    exp.mode = ED.mode;
+    exp.bankDeducted = newDeduct;
+    exp.ts = newTs;
+
+    UI.lastNewId = exp.id;
+    save();
+    closeEditModal();
+    renderAll();
+    flash($('hero'));
+    flash($('bar-' + exp.cat));
+    toast({ msg: `Updated "${exp.title}"`, sub: `${inr(exp.amount)} · ${exp.cat} (${exp.mode})`, icon: 'check-circle-2', color: '#ffd23f' });
+  });
+
+  /* ---------- Add Form Events ---------- */
+  function setFieldErr(inputId, errId, msg) {
+    $(inputId).classList.add('bad');
+    $(errId).textContent = msg;
+  }
+  function clearFieldErr(inputId, errId) {
+    $(inputId).classList.remove('bad');
+    $(errId).textContent = '';
+  }
+
+  $('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = $('title').value.trim();
+    const rawAmt = $('amount').value.trim();
+    const amt = Number(rawAmt);
+    let ok = true;
+    clearFieldErr('title', 'titleErr');
+    clearFieldErr('amount', 'amountErr');
+
+    if (title.length < 2) { setFieldErr('title', 'titleErr', 'Enter at least 2 characters.'); ok = false; }
+    if (!rawAmt || !Number.isFinite(amt) || amt <= 0) { setFieldErr('amount', 'amountErr', 'Enter an amount above ₹0.'); ok = false; }
+    else if (amt > 100000) { setFieldErr('amount', 'amountErr', 'Maximum allowed is ₹1,00,000.'); ok = false; }
+    if (!ok) { (title.length < 2 ? $('title') : $('amount')).focus(); return; }
+
+    const added = addExpenseRecord({
+      title,
+      amount: amt,
+      cat: UI.formCat,
+      mode: UI.formMode,
+      ts: Date.now(),
+      useBank: Boolean(S.bank && MODES[UI.formMode].usesBank && $('payBank').checked)
+    });
+
+    if (added) {
+      $('title').value = '';
+      $('amount').value = '';
+      updatePayBankBanner();
+      updateTxnLimitHint();
+      $('title').focus();
+    }
+  });
+
+  $('title').addEventListener('input', () => clearFieldErr('title', 'titleErr'));
+  $('amount').addEventListener('input', () => { clearFieldErr('amount', 'amountErr'); updatePayBankBanner(); updateTxnLimitHint(); });
+  $('payBank').addEventListener('change', updatePayBankBanner);
+
+  /* ---------- Search / Sort / Filter Events ---------- */
+  $('search').addEventListener('input', () => {
+    UI.q = $('search').value;
+    renderList();
+    clearTimeout(searchFlashTimer);
+    searchFlashTimer = setTimeout(() => flash($('historyCard')), 150);
+  });
+  $('clearSearch').addEventListener('click', () => {
+    $('search').value = '';
+    UI.q = '';
+    renderList();
+    $('search').focus();
+  });
+  $('sortSelect').addEventListener('change', e => {
+    UI.sort = e.target.value;
+    renderList();
+    flash($('historyCard'));
+  });
+  $('clearCatMini').addEventListener('click', () => {
+    UI.cat = 'All';
+    renderCats();
+    renderFilters();
+    renderList();
+    flash($('historyCard'));
+  });
+  $('clearAllFiltersBtn').addEventListener('click', clearAllFilters);
+  $('brandHome').addEventListener('click', () => {
+    clearAllFilters();
+    setActiveNav('overviewSection');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ---------- Calendar Navigation ---------- */
+  $('calPrev').addEventListener('click', () => {
+    CAL.m--; if (CAL.m < 0) { CAL.m = 11; CAL.y--; }
+    UI.hoverDay = null;
+    renderCal();
+    icons();
+  });
+  $('calNext').addEventListener('click', () => {
+    CAL.m++; if (CAL.m > 11) { CAL.m = 0; CAL.y++; }
+    UI.hoverDay = null;
+    renderCal();
+    icons();
+  });
+  $('calToday').addEventListener('click', () => {
+    const n = new Date();
+    CAL.y = n.getFullYear(); CAL.m = n.getMonth();
+    UI.day = dk(n.getTime());
+    UI.hoverDay = null;
+    renderCal();
+    renderList();
+    flash($('historyCard'));
+  });
+  $('calJump').addEventListener('click', () => {
+    setActiveNav('calCard');
+    $('calCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    flash($('calCard'));
+  });
+
+  /* ---------- Bank & Add Money Modals ---------- */
+  function openBankModal(existing = null) {
+    confirmUnlink = false;
+    $('bkErr').textContent = '';
+    $('bkTitle').textContent = existing ? 'Edit bank account' : 'Link bank account';
+    $('bkName').value = existing ? existing.name : '';
+    $('bkHolder').value = existing ? existing.holder : USER;
+    $('bkLast4').value = existing ? existing.last4 : '';
+    $('bkBal').value = existing ? existing.balance : '';
+    $('bkUnlink').classList.toggle('hidden', !existing);
+    $('bkUnlinkLabel').textContent = 'Unlink';
+    $('bankModal').classList.remove('hidden');
+    icons();
+    $('bkName').focus();
+  }
+  const closeBankModal = () => $('bankModal').classList.add('hidden');
+  $('bkClose').addEventListener('click', closeBankModal);
+  $('bankModal').addEventListener('mousedown', e => { if (e.target === $('bankModal')) closeBankModal(); });
+
+  $('bkUnlink').addEventListener('click', () => {
+    if (!confirmUnlink) {
+      confirmUnlink = true;
+      $('bkUnlinkLabel').textContent = 'Tap again';
+      return;
+    }
+    S.bank = null;
+    save();
+    closeBankModal();
+    renderBank();
+    toast({ msg: 'Bank account unlinked', icon: 'unlink', color: '#ffd23f' });
+  });
+
+  $('bankForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('bkName').value.trim();
+    const holder = $('bkHolder').value.trim();
+    const last4 = $('bkLast4').value.replace(/\D/g, '');
+    const bal = Number($('bkBal').value);
+    if (!name) { $('bkErr').textContent = 'Enter a bank name.'; return; }
+    if (!holder) { $('bkErr').textContent = 'Enter account holder name.'; return; }
+    if (!/^\d{4}$/.test(last4)) { $('bkErr').textContent = 'Enter exactly 4 numeric digits.'; return; }
+    if (!Number.isFinite(bal) || bal < 0) { $('bkErr').textContent = 'Enter a valid balance of ₹0 or more.'; return; }
+    S.bank = { name, holder, last4, balance: Math.round(bal) };
+    save();
+    closeBankModal();
+    renderBank();
+    flash($('bankCard'));
+    toast({ msg: 'Simulated bank saved', sub: `${name} •••• ${last4} · ${inr(S.bank.balance)}`, icon: 'landmark', color: '#ffd23f' });
+  });
+
+  function openTopModal() {
+    $('topAmt').value = '';
+    $('topErr').textContent = '';
+    $('topModal').classList.remove('hidden');
+    icons();
+    $('topAmt').focus();
+  }
+  const closeTopModal = () => $('topModal').classList.add('hidden');
+  $('topClose').addEventListener('click', closeTopModal);
+  $('topModal').addEventListener('mousedown', e => { if (e.target === $('topModal')) closeTopModal(); });
+  $('topModal').querySelectorAll('[data-add]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      $('topAmt').value = (Number($('topAmt').value) || 0) + Number(chip.dataset.add);
+      $('topErr').textContent = '';
+    });
+  });
+  $('topForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const amt = Number($('topAmt').value);
+    if (!Number.isFinite(amt) || amt <= 0) { $('topErr').textContent = 'Enter an amount above ₹0.'; return; }
+    if (S.bank) S.bank.balance += Math.round(amt);
+    save();
+    closeTopModal();
+    renderBank();
+    flash($('bankCard'));
+    toast({ msg: `Added ${inr(amt)} to bank balance`, sub: `New balance: ${inr(S.bank.balance)}`, icon: 'landmark', color: '#10b981' });
+  });
+
+  /* ---------- Budget Planner Modal ---------- */
+  function updateLimitSum() {
+    const b = Number($('bBudget').value) || 0;
+    const sum = NAMES.reduce((s, c) => s + (Number($('lim_' + c)?.value) || 0), 0);
+    const diff = b - sum;
+    $('limitSum').textContent = `Category limits add up to ${inr(sum)}${b ? (diff < 0 ? ` — ${inr(Math.abs(diff))} above budget.` : diff > 0 ? ` — ${inr(diff)} unallocated.` : ' — matches your budget.') : '.'}`;
+  }
+
+  function fillBudgetForm() {
+    const lim = getTxnLimits();
+    $('bBudget').value = S.budget;
+    $('bPerTxnMax').value = lim.perTxnMax;
+    $('bDailyCountMax').value = lim.dailyCountMax;
+    $('bStrictBlock').checked = Boolean(lim.strictBlock);
+    $('limitFields').innerHTML = NAMES.map(c => `
+      <div>
+        <label for="lim_${c}" class="text-xs font-semibold mute flex items-center gap-1.5">${ibox(c, 18)}${c}</label>
+        <input id="lim_${c}" type="number" min="0" step="1" class="field mt-1 num font-semibold" value="${S.limits[c] ?? 0}">
+      </div>
+    `).join('');
+    $('budgetErr').textContent = '';
+    updateLimitSum();
+    $('limitFields').querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateLimitSum));
+  }
+
+  function renderPlannerCal() {
+    $('plMonth').textContent = new Date(PL.y, PL.m, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const { dailyMap, countMap, allowance, dim, noSpendDays } = buildCalGrid($('plCal'), PL.y, PL.m, {
+      selected: PL.day,
+      onSelect: key => {
+        PL.day = key;
+        renderPlannerCal();
+        const spent = dailyMap[key] || 0;
+        const cnt = countMap[key] || 0;
+        $('plDay').innerHTML = `<strong>${dayLabel(key)}:</strong> spent <span class="font-bold">${inr(spent)}</span> (${cnt} item${cnt === 1 ? '' : 's'}) vs. allowance <span class="font-bold">${inr(allowance)}</span>`;
+      }
+    });
+    const spentMonth = Object.values(dailyMap).reduce((a, b) => a + b, 0);
+    const remMonth = S.budget - spentMonth;
+    $('plSummary').innerHTML = `
+      <div class="soft rounded-xl p-3"><p class="text-[11px] mute">Budget</p><p class="num font-bold text-sm">${inr(S.budget)}</p></div>
+      <div class="soft rounded-xl p-3"><p class="text-[11px] mute">Spent</p><p class="num font-bold text-sm">${inr(spentMonth)}</p></div>
+      <div class="soft rounded-xl p-3"><p class="text-[11px] mute">Remaining</p><p class="num font-bold text-sm ${remMonth < 0 ? 'text-red-500' : ''}">${inr(remMonth)}</p></div>
+      <div class="soft rounded-xl p-3"><p class="text-[11px] mute">Daily avg (${dim}d)</p><p class="num font-bold text-sm">${inr(allowance)} · ${noSpendDays} free</p></div>
+    `;
+    if (!PL.day) $('plDay').textContent = 'Tap any day on the heatmap calendar to compare exact spend against your allowance.';
+  }
+
+  function openBudgetModal() {
+    confirmRestore = false;
+    confirmClear = false;
+    $('restoreLabel').textContent = 'Restore sample';
+    $('clearLabel').textContent = 'Clear all';
+    const n = new Date();
+    PL.y = n.getFullYear(); PL.m = n.getMonth(); PL.day = null;
+    fillBudgetForm();
+    renderPlannerCal();
+    $('modal').classList.remove('hidden');
+    icons();
+  }
+  const closeBudgetModal = () => $('modal').classList.add('hidden');
+
+  $('bBudget').addEventListener('input', updateLimitSum);
+  $('syncSumBtn').addEventListener('click', () => {
+    const sum = NAMES.reduce((s, c) => s + (Number($('lim_' + c)?.value) || 0), 0);
+    if (sum >= 100) {
+      $('bBudget').value = Math.round(sum);
+      updateLimitSum();
+    }
+  });
+  $('openBudget').addEventListener('click', openBudgetModal);
+  $('footBudget').addEventListener('click', openBudgetModal);
+  $('closeModal').addEventListener('click', closeBudgetModal);
+  $('plPrev').addEventListener('click', () => { PL.m--; if (PL.m < 0) { PL.m = 11; PL.y--; } PL.day = null; renderPlannerCal(); });
+  $('plNext').addEventListener('click', () => { PL.m++; if (PL.m > 11) { PL.m = 0; PL.y++; } PL.day = null; renderPlannerCal(); });
+
+  $('restoreSampleBtn').addEventListener('click', () => {
+    if (!confirmRestore) {
+      confirmRestore = true;
+      $('restoreLabel').textContent = 'Tap again to restore';
+      return;
+    }
+    S = defaults();
+    UI.cat = 'All'; UI.day = null; UI.q = ''; $('search').value = '';
+    save();
+    closeBudgetModal();
+    renderAll();
+    flash($('hero'));
+    toast({ msg: 'Sample student data restored', sub: '₹5,000 budget · 6 transactions', icon: 'sparkles', color: '#ffd23f' });
+  });
+
+  $('clearAllBtn').addEventListener('click', () => {
+    if (!confirmClear) {
+      confirmClear = true;
+      $('clearLabel').textContent = 'Tap again to empty';
+      return;
+    }
+    S = { ...S, expenses: [] };
+    UI.cat = 'All'; UI.day = null; UI.q = ''; $('search').value = '';
+    save();
+    closeBudgetModal();
+    renderAll();
+    flash($('hero'));
+    toast({ msg: 'All expenses cleared', sub: 'Budget limits kept intact', icon: 'trash-2', color: '#ef4444' });
+  });
+
+  $('budgetForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const b = Number($('bBudget').value);
+    if (!Number.isFinite(b) || b < 100) { $('budgetErr').textContent = 'Monthly budget must be at least ₹100.'; return; }
+    const nextLimits = {};
+    for (const c of NAMES) {
+      const v = Number($('lim_' + c).value);
+      if (!Number.isFinite(v) || v < 0) { $('budgetErr').textContent = `${c} limit cannot be negative.`; return; }
+      nextLimits[c] = Math.round(v);
+    }
+    const pMax = Number($('bPerTxnMax').value);
+    const dMax = Number($('bDailyCountMax').value);
+    if (!Number.isFinite(pMax) || pMax < 0 || pMax > 100000) { $('budgetErr').textContent = 'Per-transaction cap must be ₹0–₹1,00,000.'; return; }
+    if (!Number.isFinite(dMax) || dMax < 0 || dMax > 50) { $('budgetErr').textContent = 'Daily transaction limit must be 0–50.'; return; }
+    S.budget = Math.round(b);
+    S.limits = nextLimits;
+    S.txnLimits = { perTxnMax: Math.round(pMax), dailyCountMax: Math.round(dMax), strictBlock: $('bStrictBlock').checked };
+    save();
+    closeBudgetModal();
+    renderAll();
+    flash($('hero'));
+    flash($('limitsCard'));
+    NAMES.forEach(c => flash($('bar-' + c)));
+    toast({ msg: 'Budget & limits updated', sub: `${inr(S.budget)}/mo · ${pMax > 0 ? inr(pMax) + '/txn' : 'No ₹ cap'} · ${dMax > 0 ? Math.round(dMax) + '/day' : 'No daily cap'}`, icon: 'sliders-horizontal', color: '#ffd23f' });
+  });
+
+  /* ---------- Profile Switcher Modal ---------- */
+  function renderProfiles() {
+    const list = getProfiles();
+    $('profiles').innerHTML = list.map(name => `
+      <button type="button" class="pill ${slug(name) === slug(USER) ? 'on' : ''}" data-prof="${esc(name)}">
+        <i data-lucide="user"></i>${esc(name)}
+      </button>
+    `).join('');
+    $('profilesWrap').classList.toggle('hidden', list.length === 0);
+    $('profiles').querySelectorAll('[data-prof]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchProfile(btn.dataset.prof, false);
+        closeProfileModal();
+      });
+    });
+    icons();
+  }
+
+  function openProfileModal() {
+    $('loginName').value = '';
+    $('loginErr').textContent = '';
+    renderProfiles();
+    $('profileModal').classList.remove('hidden');
+    icons();
+    $('loginName').focus();
+  }
+  const closeProfileModal = () => $('profileModal').classList.add('hidden');
+  $('openProfile').addEventListener('click', openProfileModal);
+  $('footProfile').addEventListener('click', openProfileModal);
+  $('pfClose').addEventListener('click', closeProfileModal);
+  $('profileModal').addEventListener('mousedown', e => { if (e.target === $('profileModal')) closeProfileModal(); });
+
+  $('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = $('loginName').value.trim().replace(/\s+/g, ' ');
+    if (raw.length < 2) { $('loginErr').textContent = 'Enter at least 2 characters.'; return; }
+    switchProfile(raw, $('loginSample').checked);
+    closeProfileModal();
+    toast({ msg: `Switched to ${raw}`, sub: 'Loaded local profile data', icon: 'user-check', color: '#ffd23f' });
+  });
+
+  function switchProfile(name, useSample) {
+    USER = name;
+    const existing = loadData(name);
+    S = existing || (useSample ? defaults() : emptyData());
+    save();
+    try { localStorage.setItem(SKEY, name); } catch {}
+    const profs = getProfiles().filter(p => slug(p) !== slug(name));
+    profs.unshift(name);
+    setProfiles(profs.slice(0, 6));
+
+    UI.cat = 'All'; UI.day = null; UI.q = ''; UI.hoverDay = null; $('search').value = '';
+    const now = new Date();
+    $('monthLabel').textContent = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + ' · Student budget';
+    $('clockDate').textContent = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    $('headerAvatar').textContent = name.slice(0, 1).toUpperCase();
+    $('headerUser').textContent = name;
+    renderAll();
+  }
+
+  /* ---------- CSV Export ---------- */
+  $('exportBtn').addEventListener('click', () => {
+    if (!S.expenses.length) {
+      toast({ msg: 'No expenses to export', icon: 'alert-triangle', color: '#f59e0b' });
+      return;
+    }
+    const escCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['Date', 'Time', 'Title', 'Category', 'Payment Mode', 'Amount (INR)', 'Bank Deducted (INR)'],
+      ...S.expenses.slice().sort((a, b) => b.ts - a.ts).map(e => {
+        const d = new Date(e.ts);
+        return [dk(e.ts), `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.title, e.cat, e.mode || 'UPI', e.amount, e.bankDeducted || 0];
+      })
+    ];
+    const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pocketledger-${slug(USER).replace(/\s+/g, '-')}-${dk(Date.now())}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    toast({ msg: 'CSV exported', sub: `${S.expenses.length} expenses downloaded`, icon: 'download', color: '#10b981' });
+  });
+
+  /* ---------- Theme Toggle ---------- */
+  function syncThemeIcons() {
+    const isDark = document.documentElement.classList.contains('dark');
+    document.querySelectorAll('[data-theme-icon]').forEach(el => {
+      el.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}"></i>`;
+    });
+    icons();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch {}
+      syncThemeIcons();
+      toast({ msg: isDark ? 'Dark mode enabled' : 'Light mode enabled', icon: isDark ? 'moon' : 'sun', color: '#ffd23f', ms: 1600 });
+    });
+  });
+
+  /* ---------- Escape key closes open modals ---------- */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('limitsModal').classList.contains('hidden')) closeLimitsModal();
+    else if (!$('editModal').classList.contains('hidden')) closeEditModal();
+    else if (!$('topModal').classList.contains('hidden')) closeTopModal();
+    else if (!$('bankModal').classList.contains('hidden')) closeBankModal();
+    else if (!$('profileModal').classList.contains('hidden')) closeProfileModal();
+    else if (!$('modal').classList.contains('hidden')) closeBudgetModal();
+  });
+
+  /* ---------- Boot directly into populated Student Demo dashboard ---------- */
+  setupMenuBar();
+  renderChips();
+  renderFormCats();
+  renderFormModes();
+  syncThemeIcons();
+
+  let savedSession = null;
+  try { savedSession = localStorage.getItem(SKEY); } catch {}
+  const initialUser = (savedSession && loadData(savedSession)) ? savedSession : DEFAULT_USER;
+  switchProfile(initialUser, true);
+})();
+</script>
+</body>
+</html>
